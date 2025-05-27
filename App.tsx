@@ -10,6 +10,7 @@ import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {PersistGate} from 'redux-persist/integration/react';
 import {NetworkConnectionProvider} from './src/context/NetworkConnectionProvider';
 import {StatusBarProvider} from './src/context/StatusBarContext';
+import './src/i18n'; // Import i18n configuration
 
 enableScreens();
 

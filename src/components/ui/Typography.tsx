@@ -7,7 +7,7 @@ type Variant = keyof typeof theme.typography.variants;
 type TypographyProps = TextProps & {
   variant?: Variant;
   fontFamily?: keyof typeof theme.typography.fontFamily;
-  style?: TextStyle;
+  style?: TextStyle | any;
   children: React.ReactNode;
 };
 

@@ -3,13 +3,14 @@ import { View, StyleSheet, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LanguageRadioButton from '../../components/common/LanguageRadioButton';
 import { useNavigation } from '@react-navigation/native';
-import { useMMKVStorage } from '../../hooks/useMMKVStorage';
+import { useMMKVStorage, storage } from '../../hooks/useMMKVStorage';
 import Typography from '../../components/ui/Typography';
 import Button from '../../components/ui/Button';
 import theme from '../../theme';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../types/auth-stack-param.type';
-import Logo from '../../assets/icons/logo';
+import { changeLanguage } from '../../i18n';
+import Logo1 from '../../assets/icons/Logo1';
 
 const LANGUAGES: { key: string; label: string; description: string }[] = [
   {
@@ -33,29 +34,30 @@ const LANGUAGE_KEY = 'APP_LANGUAGE';
 
 const LanguageScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
-  const { value: selected, setStoredValue } = useMMKVStorage<string | null>(LANGUAGE_KEY, null);
+  const selected = storage.getString(LANGUAGE_KEY);
   const [localSelected, setLocalSelected] = React.useState<string | null>(selected ?? null);
-  const [loading, setLoading] = React.useState(true);
+  // const [loading, setLoading] = React.useState(true);
 
-  useEffect(() => {
-    if (selected) {
-      navigation.reset({ index: 0, routes: [{ name: 'LoginScreen' }] });
-    } else {
-      setLoading(false);
-    }
-  }, [selected, navigation]);
+  // useEffect(() => {
+  //   if (selected) {
+  //     navigation.reset({ index: 0, routes: [{ name: 'SwipeableSplashScreen' }] });
+  //   } else {
+  //     setLoading(false);
+  //   }
+  // }, [selected, navigation]);
 
   const onAccept = () => {
     if (!localSelected) return;
-    setStoredValue(localSelected);
+    changeLanguage(localSelected);
+    navigation.reset({ index: 0, routes: [{ name: 'SwipeableSplashScreen' }] });
   };
 
-  if (loading) return null;
+  // if (loading) return null;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.content}>
-        <Logo style={styles.logo} />
+        <Logo1 height={100} width={60} />
         <View style={{ flex: 1 }}>
           <Typography variant="displayMd" style={styles.title}>
             Welcome to{"\n"}
@@ -131,6 +133,7 @@ const styles = StyleSheet.create({
   subtitle: {
     color: theme.colors.gray[700],
     marginBottom: 8,
+    fontWeight: 500
   },
   acceptBtn: {
     marginTop: 24,

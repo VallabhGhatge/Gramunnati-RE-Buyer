@@ -1,6 +1,8 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle } from 'react-native';
+import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle, View } from 'react-native';
 import theme from '../../theme';
+
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost';
 
 type ButtonProps = {
   title: string;
@@ -8,23 +10,79 @@ type ButtonProps = {
   style?: ViewStyle;
   textStyle?: TextStyle;
   disabled?: boolean;
+  variant?: ButtonVariant;
+  startIcon?: React.ReactNode;
+  endIcon?: React.ReactNode;
 };
 
-const Button: React.FC<ButtonProps> = ({ title, onPress, style, textStyle, disabled }) => {
+const Button: React.FC<ButtonProps> = ({
+  title,
+  onPress,
+  style,
+  textStyle,
+  disabled,
+  variant = 'primary',
+  startIcon,
+  endIcon,
+}) => {
+  const getVariantStyles = () => {
+    const baseStyle = {
+      backgroundColor: disabled ? 'rgba(7, 51, 24, 0.2)' : theme.colors.primary[600],
+      borderWidth: 0,
+    };
+
+    switch (variant) {
+      case 'secondary':
+        return {
+          backgroundColor: disabled ? 'rgba(7, 51, 24, 0.2)' : theme.colors.primary[100],
+          borderWidth: 0,
+        };
+      case 'outline':
+        return {
+          backgroundColor: 'transparent',
+          borderWidth: 1,
+          borderColor: disabled ? 'rgba(7, 51, 24, 0.2)' : theme.colors.gray[200],
+        };
+      case 'ghost':
+        return {
+          backgroundColor: 'transparent',
+          borderWidth: 0,
+        };
+      default:
+        return baseStyle;
+    }
+  };
+
+  const getTextColor = () => {
+    if (disabled) return 'white';
+    
+    switch (variant) {
+      case 'secondary':
+        return theme.colors.primary[700];
+      case 'outline':
+      case 'ghost':
+        return theme.colors.primary[600];
+      default:
+        return '#fff';
+    }
+  };
+
   return (
     <TouchableOpacity
       style={[
         styles.button,
-        {
-          backgroundColor: disabled ? 'rgba(7, 51, 24, 0.2)' : theme.colors.primary[600],
-        },
+        getVariantStyles(),
         style,
       ]}
       onPress={onPress}
       activeOpacity={0.8}
       disabled={disabled}
     >
-      <Text style={[styles.text, textStyle]}>{title}</Text>
+      <View style={styles.contentContainer}>
+        {startIcon && <View style={styles.iconContainer}>{startIcon}</View>}
+        <Text style={[styles.text, { color: getTextColor() }, textStyle]}>{title}</Text>
+        {endIcon && <View style={styles.iconContainer}>{endIcon}</View>}
+      </View>
     </TouchableOpacity>
   );
 };
@@ -37,11 +95,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  contentContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconContainer: {
+    marginHorizontal: 8,
+  },
   text: {
-    color: '#fff',
     fontFamily: theme.typography.fontFamily.geist,
-    fontSize: theme.typography.variants.textLg.fontSize,
-    fontWeight: '700',
+    fontSize: theme.typography.variants.textMd.fontSize,
+    fontWeight: '600',
   },
 });
 

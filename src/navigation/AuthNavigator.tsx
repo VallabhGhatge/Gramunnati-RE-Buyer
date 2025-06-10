@@ -19,12 +19,17 @@ const AuthNavigator = () => {
 
   useEffect(() => {
     const lang = storage.getString(LANGUAGE_KEY);
-    const splashSeen = storage.getString(SPLASH_SEEN_KEY);
+    const splashSeen = storage.getBoolean(SPLASH_SEEN_KEY);
+    const isAuthenticated = storage.getBoolean('isAuthenticated');
+    const isGuestUser= storage.getBoolean('isGuestUser');
+    const isOnboardingComplete= storage.getBoolean('isOnboardingComplete');
     if (!lang) {
       setInitialRoute('LanguageScreen');
     } else if (!splashSeen) {
       setInitialRoute('SwipeableSplashScreen');
-    } else {
+    } else if(isAuthenticated && !isOnboardingComplete){
+      setInitialRoute('ProfileSetupScreen')
+    }else{
       setInitialRoute('LoginScreen');
     }
   }, []);

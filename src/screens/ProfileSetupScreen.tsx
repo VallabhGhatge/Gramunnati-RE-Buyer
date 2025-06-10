@@ -41,9 +41,9 @@ const ProfileSetupScreen = () => {
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Logo1 height={100} width={60} />
-          <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginRight: 12, marginBottom: 10 }}>
+          {/* <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginRight: 12, marginBottom: 10 }}>
             <BackIcon />
-          </TouchableOpacity>
+          </TouchableOpacity> */}
           <Typography variant="displaySm" style={styles.title}>
             {t('profile.setupYour')}{"\n"}
             <Typography variant="displaySm" fontFamily="geist" style={styles.bold}>

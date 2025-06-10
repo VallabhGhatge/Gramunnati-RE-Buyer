@@ -8,9 +8,14 @@ import { useAppSelector } from '../redux/hooks';
 
 interface AuthContextType {
   isAuthenticated: boolean;
-  login: (tokens: StorageToken) => void;
+  isGuestUser: boolean;
+  isOnboardingComplete: boolean;
+  appLanguage: string | null;
+  isSplashSeen: boolean;
+  login: (tokens: StorageToken, isGuest: boolean) => void;
   setupFCMToken: (token: string) => void;
   logout: () => void;
+  setOnboardingComplete: (status: boolean) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -44,6 +49,30 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
     removeStoredValue: removeFCMToken,
   } = useMMKVStorage<string | null>('FCMToken', null);
 
+  const {
+    value: isGuestUser,
+    setStoredValue: setIsGuestUser,
+    removeStoredValue: removeIsGuestUser,
+  } = useMMKVStorage<boolean>('isGuestUser', false);
+
+  const {
+    value: isOnboardingComplete,
+    setStoredValue: setIsOnboardingComplete,
+    removeStoredValue: removeOnboardingComplete,
+  } = useMMKVStorage<boolean>('isOnboardingComplete', false);
+
+  const {
+    value: appLanguage,
+    setStoredValue: setAppLanguage,
+    removeStoredValue: removeAppLanguage,
+  } = useMMKVStorage<string | null>('APP_LANGUAGE', null);
+
+  const {
+    value: isSplashSeen,
+    setStoredValue: setIsSplashSeen,
+    removeStoredValue: removeIsSplashSeen,
+  } = useMMKVStorage<boolean>('SPLASH_SEEN', false);
+
   // const {
   //   value: storedCpID,
   //   setStoredValue: setCpID,
@@ -51,17 +80,24 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
   // } = useMMKVStorage<boolean | null>('cpID', false);
 
   const isAuthenticated = Boolean(storedIsAuthenticated);
+  const isGuest = Boolean(isGuestUser);
+  const isOnboardingDone = Boolean(isOnboardingComplete);
 
   useEffect(() => {
     setIsAuthenticated(!!accessToken);
   }, [accessToken, setIsAuthenticated]);
 
   // ✅ Login function: Stores user + tokens
-  const login = async (tokens: StorageToken) => {
+  const login = async (tokens: StorageToken, isGuest: boolean) => {
     const {accessToken, refreshToken} = tokens;
-   await setAccessToken(accessToken);
-   await setRefreshToken(refreshToken ? refreshToken : '');
-   await setIsAuthenticated(true);
+    await setAccessToken(accessToken);
+    await setRefreshToken(refreshToken ? refreshToken : '');
+    await setIsAuthenticated(true);
+    await setIsGuestUser(isGuest);
+  };
+
+  const setOnboardingComplete = async (status: boolean) => {
+    await setIsOnboardingComplete(status);
   };
 
   const setupFCMToken = async(token: string) => {
@@ -84,6 +120,8 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
     removeAccessToken();
     removeRefreshToken();
     removeIsAuthenticated();
+    removeIsGuestUser();
+    removeOnboardingComplete();
     
     await new Promise(resolve => setTimeout(resolve, 100));
     
@@ -100,7 +138,19 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
   }, []);
 
   return (
-    <AuthContext.Provider value={{isAuthenticated, login, logout, setupFCMToken}}>
+    <AuthContext.Provider 
+      value={{
+        isAuthenticated, 
+        isGuestUser: isGuest, 
+        isOnboardingComplete: isOnboardingDone,
+        appLanguage: appLanguage || null,
+        isSplashSeen: isSplashSeen || false,
+        login, 
+        logout, 
+        setupFCMToken,
+        setOnboardingComplete
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

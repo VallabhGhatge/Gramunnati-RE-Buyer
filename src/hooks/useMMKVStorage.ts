@@ -24,7 +24,15 @@ export const useMMKVStorage = <T,>(key: string, defaultValue?: T) => {
   const [value, setValue] = useState<T | undefined>(() => {
     try {
       const storedValue = storage.getString(key);
-      return storedValue ? (JSON.parse(storedValue) as T) : defaultValue;
+      if (!storedValue) return defaultValue;
+      
+      // Try to parse as JSON first
+      try {
+        return JSON.parse(storedValue) as T;
+      } catch {
+        // If JSON parsing fails, return the raw string value
+        return storedValue as unknown as T;
+      }
     } catch (error) {
       console.error(`[MMKV] Error reading key "${key}":`, error);
       return defaultValue;
@@ -41,7 +49,12 @@ export const useMMKVStorage = <T,>(key: string, defaultValue?: T) => {
           storage.delete(key);
           setValue(defaultValue);
         } else {
-          storage.set(key, JSON.stringify(newValue));
+          // Handle different types of values
+          if (typeof newValue === 'string') {
+            storage.set(key, newValue);
+          } else {
+            storage.set(key, JSON.stringify(newValue));
+          }
           setValue(newValue);
         }
       } catch (error) {
@@ -71,7 +84,18 @@ export const useMMKVStorage = <T,>(key: string, defaultValue?: T) => {
       if (updatedKey === key) {
         try {
           const newValue = storage.getString(key);
-          setValue(newValue ? (JSON.parse(newValue) as T) : defaultValue);
+          if (!newValue) {
+            setValue(defaultValue);
+            return;
+          }
+
+          // Try to parse as JSON first
+          try {
+            setValue(JSON.parse(newValue) as T);
+          } catch {
+            // If JSON parsing fails, use the raw string value
+            setValue(newValue as unknown as T);
+          }
         } catch (error) {
           console.error(`[MMKV] Error updating key "${key}":`, error);
         }

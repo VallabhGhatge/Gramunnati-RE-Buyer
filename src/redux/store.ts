@@ -4,6 +4,7 @@ import { persistReducer, persistStore, PURGE, FLUSH, REHYDRATE, PAUSE, PERSIST, 
 import { setupListeners } from '@reduxjs/toolkit/query';
 import authSlice from './slices/authSlice';
 import commonSlice from './slices/common.slice';
+import { authApi } from './apis/auth.api';
 
 // Enhanced Redux storage adapter for MMKV
 const reduxStorage = {
@@ -43,7 +44,7 @@ const leadsPersistConfig = {
 const rootPersistConfig = {
   key: 'root',
   storage: reduxStorage,
-//   blacklist: [cpcrmApi.reducerPath, 'common'], // Exclude API and common from root persist
+  blacklist: [authApi.reducerPath, 'common'], // Exclude API and common from root persist
   version: 1, // Version helps with migrations
   migrate: (state: any) => {
     // Migration logic if needed
@@ -54,7 +55,8 @@ const rootPersistConfig = {
 // Base app reducer
 const appReducer = combineReducers({
     auth: authSlice,
-    common: commonSlice
+    common: commonSlice,
+    [authApi.reducerPath]: authApi.reducer
 });
 
 // Root reducer with reset capability
@@ -84,7 +86,7 @@ export const store = configureStore({
       serializableCheck: {
         ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER]
       }
-    }),
+    }).concat(authApi.middleware),
   devTools: process.env.NODE_ENV !== 'production',
 });
 

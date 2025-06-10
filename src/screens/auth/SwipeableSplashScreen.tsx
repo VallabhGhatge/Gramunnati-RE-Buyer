@@ -9,6 +9,7 @@ import SplashItem from '../../components/splash/SplashItem';
 import { splashData } from '../../data/splashData';
 import { AuthStackParamList } from '../../types/auth-stack-param.type';
 import { useTranslation } from 'react-i18next';
+import { storage } from '../../hooks/useMMKVStorage';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -29,11 +30,13 @@ const SwipeableSplashScreen = () => {
   };
 
   const handleRemindLater = () => {
+    storage.set('SPLASH_SEEN', true)
     // Handle remind me later action
     console.log('Remind me later pressed');
   };
 
   const handleSignIn = () => {
+    storage.set('SPLASH_SEEN', true)
     navigation.navigate('LoginScreen');
   };
 

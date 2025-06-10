@@ -13,6 +13,7 @@ import Checkbox from '../../components/ui/Checkbox'
 import { useTranslation } from 'react-i18next'
 import BackIcon from '../../assets/icons/BackIcon'
 import Logo1 from '../../assets/icons/Logo1'
+import { useSendOtpMutation } from '../../redux/apis/auth.api'
 
 const LoginScreen = () => {
   const [email, setEmail] = useState('')
@@ -21,8 +22,23 @@ const LoginScreen = () => {
   const [agreed, setAgreed] = useState(true)
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const { t } = useTranslation();
+  const [sendOtp, { isLoading }] = useSendOtpMutation();
 
   const isPhoneValid = phone.length >= 10; // basic validation
+
+  const handleGetOtp = async () => {
+    try {
+      const formattedPhone = `+91${phone}`; // Add +91 prefix
+      const response = await sendOtp(formattedPhone).unwrap();
+      
+      if (response.s.s) { // Check if success
+        navigation.navigate('OtpScreen', { phone: formattedPhone });
+      }
+    } catch (error) {
+      console.error('Error sending OTP:', error);
+      // You might want to show an error message to the user here
+    }
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -66,9 +82,10 @@ const LoginScreen = () => {
 
             <Button
               title={t('auth.getOtp')}
-              onPress={() => navigation.navigate('OtpScreen', { phone })}
+              onPress={handleGetOtp}
               style={styles.button}
-              disabled={!isPhoneValid || !agreed}
+              disabled={!isPhoneValid || !agreed || isLoading}
+              loading={isLoading}
             />
 
             <View style={styles.dividerRow}>

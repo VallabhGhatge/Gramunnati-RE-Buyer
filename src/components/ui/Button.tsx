@@ -1,5 +1,5 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle, View } from 'react-native';
+import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle, View, ActivityIndicator } from 'react-native';
 import theme from '../../theme';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost';
@@ -13,6 +13,7 @@ type ButtonProps = {
   variant?: ButtonVariant;
   startIcon?: React.ReactNode;
   endIcon?: React.ReactNode;
+  loading?: boolean;
 };
 
 const Button: React.FC<ButtonProps> = ({
@@ -24,6 +25,7 @@ const Button: React.FC<ButtonProps> = ({
   variant = 'primary',
   startIcon,
   endIcon,
+  loading = false,
 }) => {
   const getVariantStyles = () => {
     const baseStyle = {
@@ -76,12 +78,18 @@ const Button: React.FC<ButtonProps> = ({
       ]}
       onPress={onPress}
       activeOpacity={0.8}
-      disabled={disabled}
+      disabled={disabled || loading}
     >
       <View style={styles.contentContainer}>
-        {startIcon && <View style={styles.iconContainer}>{startIcon}</View>}
-        <Text style={[styles.text, { color: getTextColor() }, textStyle]}>{title}</Text>
-        {endIcon && <View style={styles.iconContainer}>{endIcon}</View>}
+        {loading ? (
+          <ActivityIndicator color={getTextColor()} />
+        ) : (
+          <>
+            {startIcon && <View style={styles.iconContainer}>{startIcon}</View>}
+            <Text style={[styles.text, { color: getTextColor() }, textStyle]}>{title}</Text>
+            {endIcon && <View style={styles.iconContainer}>{endIcon}</View>}
+          </>
+        )}
       </View>
     </TouchableOpacity>
   );

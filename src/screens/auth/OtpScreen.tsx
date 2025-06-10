@@ -11,6 +11,8 @@ import Logo from '../../assets/icons/logo';
 import Typography from '../../components/ui/Typography';
 import { useTranslation } from 'react-i18next';
 import Logo1 from '../../assets/icons/Logo1';
+import { useVerifyOtpMutation, useLazyGetOnboardingStatusQuery } from '../../redux/apis/auth.api';
+import { storage } from '../../hooks/useMMKVStorage';
 
 const OtpScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
@@ -20,6 +22,8 @@ const OtpScreen = () => {
   const [timer, setTimer] = useState(20);
   const inputs = useRef<(TextInput | null)[]>([]);
   const { t } = useTranslation();
+  const [verifyOtp, { isLoading }] = useVerifyOtpMutation();
+  const [getOnboardingStatus] = useLazyGetOnboardingStatusQuery();
 
   React.useEffect(() => {
     if (timer === 0) return;
@@ -77,14 +81,30 @@ const OtpScreen = () => {
     }
   };
 
-  const handleContinue = () => {
-    // Placeholder for OTP verification
+  const handleContinue = async () => {
     if (otp.join('').length === 6) {
-      navigation.navigate('SuccessScreen', {
-        title: 'Your OTP has been successfully verified!',
-        subtitle: 'Verification complete! Next, tell us a little about you',
-        buttonText: 'Proceed to set profile',
-      });
+      try {
+        const response = await verifyOtp({
+          phone,
+          otp: otp.join('')
+        }).unwrap();
+
+        if (response.s.s) {
+          if(!(storage.getBoolean('isGuestUser'))){
+            const { data: onboardingData } = await getOnboardingStatus();
+            if(!(onboardingData?.r.data.onboarding_completed)){
+              navigation.navigate('SuccessScreen', {
+                title: 'Your OTP has been successfully verified!',
+                subtitle: 'Verification complete! Next, tell us a little about you',
+                buttonText: 'Proceed to set profile',
+              });
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error verifying OTP:', error);
+        // You might want to show an error message to the user here
+      }
     }
   };
 
@@ -126,6 +146,7 @@ const OtpScreen = () => {
             title={t('otp.continue')}
             onPress={handleContinue}
             disabled={otp.join('').length !== 6}
+            loading={isLoading}
           />
         </View>
       </TouchableWithoutFeedback>

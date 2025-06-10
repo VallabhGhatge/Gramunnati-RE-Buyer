@@ -2,7 +2,7 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { storage } from '../hooks/useMMKVStorage';
 import { persistReducer, persistStore, PURGE, FLUSH, REHYDRATE, PAUSE, PERSIST, REGISTER } from 'redux-persist';
 import { setupListeners } from '@reduxjs/toolkit/query';
-import authSlice from './slices/authSlice';
+import authReducer from './slices/auth.slice';
 import commonSlice from './slices/common.slice';
 import { authApi } from './apis/auth.api';
 
@@ -54,7 +54,7 @@ const rootPersistConfig = {
 
 // Base app reducer
 const appReducer = combineReducers({
-    auth: authSlice,
+    auth: authReducer,
     common: commonSlice,
     [authApi.reducerPath]: authApi.reducer
 });

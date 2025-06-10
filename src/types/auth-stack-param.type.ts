@@ -11,8 +11,12 @@ export type AuthStackParamList = {
     title: string;
     subtitle?: string;
     buttonText: string;
+    token:any
   };
   ProfileSetupScreen: undefined;
+  CropTypeScreen:undefined;
+  Home:undefined;
+  MainTabs: undefined;
 };
 
 export type AuthNavigationProps = NativeStackNavigationProp<AuthStackParamList>;

@@ -58,6 +58,74 @@ interface OnboardingStatusResponse extends BaseResponse {
   };
 }
 
+interface UpdateProfileRequest {
+  md: RequestMetadata;
+  r: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    address_line_1: string;
+    state: string;
+    city: string;
+    postal_code: string;
+    selected_language: string;
+  };
+}
+
+interface UpdateProfileResponse extends BaseResponse {
+  r: {
+    data: {
+      message: string;
+      user: {
+        id: number;
+        first_name: string;
+        last_name: string;
+        email: string;
+        phone: string;
+        selected_language: string;
+        role: string;
+        created_at: string;
+        updated_at: string;
+        deleted_at: string | null;
+        refresh_token: string;
+        onboarded_at: string;
+      };
+    };
+  };
+}
+
+interface Crop {
+  id: number;
+  name: string;
+  image_url: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+interface CropListResponse extends BaseResponse {
+  r: {
+    data: Crop[];
+  };
+}
+
+interface SaveCropsRequest {
+  md: {
+    trackingId: string;
+  };
+  r: {
+    cropIds: number[];
+  };
+}
+
+interface SaveCropsResponse extends BaseResponse {
+  r: {
+    data: {
+      message: string;
+    };
+  };
+}
+
 // Helper to generate tracking ID
 const generateTrackingId = () => {
   const timestamp = Date.now();
@@ -160,6 +228,69 @@ export const authApi = createApi({
         }
       },
     }),
+    updateProfile: builder.mutation<UpdateProfileResponse, Omit<UpdateProfileRequest['r'], 'selected_language'>>({
+      query: (profileData) => {
+        const request = {
+          ...getBaseRequest(),
+          r: {
+            ...profileData,
+            selected_language: 'en',
+          },
+        };
+        console.log('🔵 Update Profile Request:', JSON.stringify(request, null, 2));
+        return {
+          url: '/buyer/me',
+          method: 'PATCH',
+          body: request,
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Update Profile Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Update Profile Error:', error);
+        }
+      },
+    }),
+    getCrops: builder.query<CropListResponse, void>({
+      query: () => ({
+        url: '/buyer/crop',
+        method: 'GET',
+      }),
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Crops Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Crops Error:', error);
+        }
+      },
+    }),
+    saveCrops: builder.mutation<SaveCropsResponse, number[]>({
+      query: (cropIds) => {
+        const request: SaveCropsRequest = {
+          ...getBaseRequest(),
+          r: {
+            cropIds,
+          },
+        };
+        console.log('🔵 Save Crops Request:', JSON.stringify(request, null, 2));
+        return {
+          url: '/buyer/crop',
+          method: 'POST',
+          body: request,
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Save Crops Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Save Crops Error:', error);
+        }
+      },
+    }),
   }),
 });
 
@@ -168,7 +299,11 @@ export const {
   useSendOtpMutation, 
   useVerifyOtpMutation, 
   useGetOnboardingStatusQuery,
-  useLazyGetOnboardingStatusQuery 
+  useLazyGetOnboardingStatusQuery,
+  useUpdateProfileMutation,
+  useGetCropsQuery,
+  useLazyGetCropsQuery,
+  useSaveCropsMutation
 } = authApi;
 
 // Set default is_guest_user flag in MMKV

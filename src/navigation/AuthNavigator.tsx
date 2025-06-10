@@ -5,7 +5,6 @@ import LanguageScreen from '../screens/auth/LanguageScreen';
 import SwipeableSplashScreen from '../screens/auth/SwipeableSplashScreen';
 import OtpScreen from '../screens/auth/OtpScreen';
 import SuccessScreen from '../components/common/SuccessScreen';
-import ProfileSetupScreen from '../screens/ProfileSetupScreen';
 import { AuthStackParamList } from '../types/auth-stack-param.type';
 import { storage } from '../hooks/useMMKVStorage';
 
@@ -20,16 +19,12 @@ const AuthNavigator = () => {
   useEffect(() => {
     const lang = storage.getString(LANGUAGE_KEY);
     const splashSeen = storage.getBoolean(SPLASH_SEEN_KEY);
-    const isAuthenticated = storage.getBoolean('isAuthenticated');
-    const isGuestUser= storage.getBoolean('isGuestUser');
-    const isOnboardingComplete= storage.getBoolean('isOnboardingComplete');
+    
     if (!lang) {
       setInitialRoute('LanguageScreen');
     } else if (!splashSeen) {
       setInitialRoute('SwipeableSplashScreen');
-    } else if(isAuthenticated && !isOnboardingComplete){
-      setInitialRoute('ProfileSetupScreen')
-    }else{
+    } else {
       setInitialRoute('LoginScreen');
     }
   }, []);
@@ -43,7 +38,6 @@ const AuthNavigator = () => {
       <Stack.Screen name="LoginScreen" component={LoginScreen} />
       <Stack.Screen name="OtpScreen" component={OtpScreen} />
       <Stack.Screen name="SuccessScreen" component={SuccessScreen} />
-      <Stack.Screen name="ProfileSetupScreen" component={ProfileSetupScreen} />
     </Stack.Navigator>
   );
 };

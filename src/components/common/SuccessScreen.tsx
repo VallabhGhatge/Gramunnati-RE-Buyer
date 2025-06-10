@@ -9,17 +9,21 @@ import { AuthStackParamList } from '../../types/auth-stack-param.type';
 import SuccessIcon from '../../assets/icons/SuccessIcon';
 import theme from '../../theme';
 import { useTranslation } from 'react-i18next';
+import { storage } from '../../hooks/useMMKVStorage';
+import { useGetOnboardingStatusQuery, useLazyGetOnboardingStatusQuery } from '../../redux/apis/auth.api';
 
 const { width, height } = Dimensions.get('window');
 
 const SuccessScreen: React.FC = () => {
+  useGetOnboardingStatusQuery();
   const route = useRoute();
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const { t } = useTranslation();
-  const { title, subtitle, buttonText } = route.params as {
+  const { title, subtitle, buttonText, token } = route.params as {
     title: string;
     subtitle?: string;
     buttonText: string;
+    token?:any
   };
 
   const svgHeight = Platform.OS === 'android' ? height + 60 : height;
@@ -66,7 +70,17 @@ const SuccessScreen: React.FC = () => {
           {subtitle && <Typography variant="textSm" style={styles.subtitle}>{t(subtitle)}</Typography>}
         </View>
         <View style={styles.buttonContainer}>
-          <Button title={t(buttonText)} onPress={() => navigation.navigate('ProfileSetupScreen')} style={styles.button} />
+          <Button 
+            title={t(buttonText)} 
+            onPress={() => {
+              storage.set('accessToken', token);
+              // navigation.reset({
+              //   index: 0,
+              //   routes: [{ name: 'ProfileSetupScreen' }],
+              // });
+            }} 
+            style={styles.button} 
+          />
         </View>
       </ImageBackground>
     </View>

@@ -12,6 +12,9 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import BackIcon from '../assets/icons/BackIcon';
 import { useTranslation } from 'react-i18next';
 import Logo1 from '../assets/icons/Logo1';
+import { useUpdateProfileMutation } from '../redux/apis/auth.api';
+import { useDispatch } from 'react-redux';
+import { setUser } from '../redux/slices/auth.slice';
 
 const stateOptions = [
   { label: 'Maharashtra', value: 'maharashtra' },
@@ -34,7 +37,31 @@ const ProfileSetupScreen = () => {
   const [pincode, setPincode] = useState('');
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const { t } = useTranslation();
+  const [updateProfile, { isLoading }] = useUpdateProfileMutation();
+  const dispatch = useDispatch();
   const isFormValid = firstName && lastName && email && address && state && city && pincode;
+
+  const handleSubmit = async () => {
+    try {
+      const response = await updateProfile({
+        first_name: firstName,
+        last_name: lastName,
+        email: email,
+        address_line_1: address,
+        state: state,
+        city: city,
+        postal_code: pincode,
+      }).unwrap();
+
+      if (response.s.s) {
+        
+        dispatch(setUser(response.r.data.user));
+        navigation.navigate('CropTypeScreen');
+      }
+    } catch (error) {
+      console.error('Error updating profile:', error);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -92,8 +119,9 @@ const ProfileSetupScreen = () => {
           <Button
             title={t('common.continue')}
             style={styles.button}
-            disabled={!isFormValid}
-            onPress={() => { }}
+            disabled={!isFormValid || isLoading}
+            onPress={handleSubmit}
+            loading={isLoading}
           />
         </ScrollView>
       </TouchableWithoutFeedback>

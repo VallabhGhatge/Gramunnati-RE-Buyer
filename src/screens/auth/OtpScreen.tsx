@@ -24,6 +24,7 @@ const OtpScreen = () => {
   const { t } = useTranslation();
   const [verifyOtp, { isLoading }] = useVerifyOtpMutation();
   const [getOnboardingStatus] = useLazyGetOnboardingStatusQuery();
+  
 
   React.useEffect(() => {
     if (timer === 0) return;
@@ -88,17 +89,24 @@ const OtpScreen = () => {
           phone,
           otp: otp.join('')
         }).unwrap();
-
+        // if (response.r.data.access_token) {
+        //   navigation.navigate('SuccessScreen', {
+        //     title: 'Your OTP has been successfully verified!',
+        //     subtitle: 'Verification complete! Next, tell us a little about you',
+        //     buttonText: 'Proceed to set profile',
+        //     token:response.r.data.access_token
+        //   });
+        // }
         if (response.s.s) {
           if(!(storage.getBoolean('isGuestUser'))){
             const { data: onboardingData } = await getOnboardingStatus();
-            if(!(onboardingData?.r.data.onboarding_completed)){
-              navigation.navigate('SuccessScreen', {
-                title: 'Your OTP has been successfully verified!',
-                subtitle: 'Verification complete! Next, tell us a little about you',
-                buttonText: 'Proceed to set profile',
-              });
-            }
+            // if(!(onboardingData?.r.data.onboarding_completed)){
+            //   navigation.navigate('SuccessScreen', {
+            //     title: 'Your OTP has been successfully verified!',
+            //     subtitle: 'Verification complete! Next, tell us a little about you',
+            //     buttonText: 'Proceed to set profile',
+            //   });
+            // }
           }
         }
       } catch (error) {

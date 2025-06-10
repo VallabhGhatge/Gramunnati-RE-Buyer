@@ -1,17 +1,23 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useAuth } from '../context/AuthContext';
 import HomeScreen from '../screens/HomeScreen';
 import OrdersScreen from '../screens/OrdersScreen';
 import WeatherScreen from '../screens/WeatherScreen';
 import BagScreen from '../screens/BagScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import ProfileSetupScreen from '../screens/ProfileSetupScreen';
+import CropTypeScreen from '../screens/auth/CropTypeScreen';
+import { useGetOnboardingStatusQuery } from '../redux/apis/auth.api';
 // If you haven't installed these, run: npm install react-native-vector-icons
 // import Ionicons from 'react-native-vector-icons/Ionicons';
 // import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 // import Feather from 'react-native-vector-icons/Feather';
 
 const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
 
 function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   return (
@@ -79,7 +85,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   );
 }
 
-function MainNavigator() {
+function TabNavigator() {
   return (
     <Tab.Navigator
       initialRouteName="Home"
@@ -92,6 +98,22 @@ function MainNavigator() {
       <Tab.Screen name="Bag" component={BagScreen} options={{ tabBarLabel: 'Bag' }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: 'Profile' }} />
     </Tab.Navigator>
+  );
+}
+
+function MainNavigator() {
+  const { isGuestUser, isOnboardingComplete } = useAuth();
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      {!isGuestUser && !isOnboardingComplete ? (
+        <>
+          <Stack.Screen name="ProfileSetupScreen" component={ProfileSetupScreen} />
+          <Stack.Screen name="CropTypeScreen" component={CropTypeScreen} />
+        </>
+      ) : (
+        <Stack.Screen name="MainTabs" component={TabNavigator} />
+      )}
+    </Stack.Navigator>
   );
 }
 

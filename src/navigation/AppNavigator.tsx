@@ -6,11 +6,8 @@ import AuthNavigator from './AuthNavigator';
 import { navigationRef } from '../utils/NavigationService';
 
 const AppNavigator = () => {
-  const { isAuthenticated, isGuestUser, isOnboardingComplete} = useAuth();
+  const { isAuthenticated } = useAuth();
 
-  useEffect(()=>{
-    console.log("1.", isAuthenticated,"2. ", isGuestUser, "3.", isOnboardingComplete)
-  },[isAuthenticated, isGuestUser, isOnboardingComplete])
   return (
     <NavigationContainer
       ref={navigationRef}
@@ -18,7 +15,7 @@ const AppNavigator = () => {
         console.log('Navigation is ready');
       }}
     > 
-      {(isAuthenticated && isGuestUser) || (isAuthenticated && !isGuestUser && isOnboardingComplete) ? <MainNavigator /> : <AuthNavigator />}
+      {isAuthenticated ? <MainNavigator /> : <AuthNavigator />}
     </NavigationContainer>
   );
 };

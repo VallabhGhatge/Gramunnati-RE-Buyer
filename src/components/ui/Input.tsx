@@ -3,6 +3,7 @@ import { TextInput, StyleSheet, ViewStyle, TextStyle, TouchableOpacity, View, Te
 import theme from '../../theme';
 import DownArrow from '../../assets/icons/DownArrow';
 import Typography from './Typography';
+import { countries, Country } from '../../data/countries';
 
 type InputProps = {
   value: string;
@@ -10,10 +11,17 @@ type InputProps = {
   placeholder?: string;
   style?: ViewStyle | TextStyle;
   secureTextEntry?: boolean;
-  type?: 'text' | 'select';
+  type?: 'text' | 'select' | 'phonenumber';
   options?: { label: string; value: string }[];
   onSelect?: (value: string) => void;
   disabled?: boolean;
+  onCountryChange?: (country: Country) => void;
+  defaultCountryCode?: string;
+  error?: string;
+  onBlur?: () => void;
+  keyboardType?: 'default' | 'numeric' | 'email-address' | 'phone-pad';
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  startIcon?: React.ReactNode;
 };
 
 const Input: React.FC<InputProps> = ({
@@ -26,24 +34,56 @@ const Input: React.FC<InputProps> = ({
   options = [],
   onSelect,
   disabled = false,
+  onCountryChange,
+  defaultCountryCode = 'IN',
+  error,
+  onBlur,
+  keyboardType,
+  autoCapitalize,
+  startIcon,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [selectedCountry, setSelectedCountry] = useState<Country>(() => {
+    return countries.find(c => c.code === defaultCountryCode) || countries[0];
+  });
+  const [isCountryModalOpen, setCountryModalOpen] = useState(false);
 
   if (type === 'select') {
     const selectedLabel = options.find(opt => opt.value === value)?.label || placeholder || '';
     return (
       <View style={[styles.selectContainer, style]}>
         <TouchableOpacity
-          style={[styles.input, { justifyContent: 'space-between' }]}
+          style={[
+            styles.input, 
+            { justifyContent: 'space-between', paddingVertical:10 },
+            error && styles.inputError
+          ]}
           onPress={() => !disabled && setIsOpen(true)}
           activeOpacity={0.7}
           disabled={disabled}
         >
-          <Typography variant='textMd' style={[styles.selectLabel,{ color: value ? theme.colors.gray[900] : theme.colors.gray[500],  }]}>
+          <Typography 
+            variant='textMd' 
+            style={[
+              styles.selectLabel, 
+              { 
+                color: value ? theme.colors.gray[900] : theme.colors.gray[500], 
+                maxWidth: '100%' as const 
+              }
+            ]} 
+            numberOfLines={1} 
+            ellipsizeMode="tail"
+          >
             {selectedLabel}
           </Typography>
           <DownArrow />
         </TouchableOpacity>
+
+        {error && (
+          <Typography variant="textSm" style={styles.errorText}>
+            {error}
+          </Typography>
+        )}
 
         <Modal
           visible={isOpen}
@@ -88,23 +128,137 @@ const Input: React.FC<InputProps> = ({
     );
   }
 
+  if (type === 'phonenumber') {
+    const handleCountrySelect = (country: Country) => {
+      setSelectedCountry(country);
+      if (onCountryChange) {
+        onCountryChange(country);
+      }
+      setCountryModalOpen(false);
+    }
+
+    return (
+      <View>
+        <View style={[
+          styles.input, 
+          { paddingHorizontal: 0, paddingVertical: 0, alignItems: 'center', flexDirection: 'row' },
+          error && styles.inputError
+        ]}>
+          <TouchableOpacity
+            style={styles.countryPickerButton}
+            onPress={() => !disabled && setCountryModalOpen(true)}
+            disabled={disabled}
+            activeOpacity={0.7}
+          >
+            <Typography variant="textMd" style={{ fontWeight: '500' }}>{selectedCountry.code}</Typography>
+            <DownArrow style={{ marginLeft: 8 }} />
+          </TouchableOpacity>
+
+          <View style={styles.separator} />
+
+          <Typography variant="textMd" style={{ marginLeft: 12, color: theme.colors.gray[900], fontWeight: '500' }}>
+            {selectedCountry.dial_code}
+          </Typography>
+
+          <TextInput
+            value={value}
+            onChangeText={onChangeText}
+            placeholder={placeholder}
+            style={[styles.phoneTextInput]}
+            placeholderTextColor={theme.colors.gray[500]}
+            keyboardType="numeric"
+            editable={!disabled}
+            onBlur={onBlur}
+          />
+        </View>
+
+        {error && (
+          <Typography variant="textSm" style={styles.errorText}>
+            {error}
+          </Typography>
+        )}
+
+        <Modal
+          visible={isCountryModalOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setCountryModalOpen(false)}
+        >
+          <TouchableOpacity
+            style={styles.modalOverlay}
+            onPress={() => setCountryModalOpen(false)}
+            activeOpacity={1}
+          >
+            <View style={styles.modalContent}>
+              <FlatList
+                data={countries}
+                keyExtractor={item => item.code}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    style={[
+                      styles.optionItem,
+                      item.code === selectedCountry.code && styles.selectedOption
+                    ]}
+                    onPress={() => handleCountrySelect(item)}
+                  >
+                    <Typography variant='textMd' style={[
+                      styles.optionText,
+                      item.code === selectedCountry.code && styles.selectedOptionText
+                    ]
+                    }>
+                      {item.name} ({item.dial_code})
+                    </Typography>
+                  </TouchableOpacity>
+                )}
+              />
+            </View>
+          </TouchableOpacity>
+        </Modal>
+      </View>
+    );
+  }
+
   return (
-    <TextInput
-      value={value}
-      onChangeText={onChangeText}
-      placeholder={placeholder}
-      style={[
+    <View>
+      <View style={[
         styles.input,
         {
           backgroundColor: theme.colors.gray[50],
-          color: value ? theme.colors.gray[900] : theme.colors.gray[500]
+          color: value ? theme.colors.gray[900] : theme.colors.gray[500],
+          paddingHorizontal: startIcon ? 12 : 16,
         },
+        error && styles.inputError,
         style
-      ]}
-      placeholderTextColor={theme.colors.gray[500]}
-      secureTextEntry={secureTextEntry}
-      editable={!disabled}
-    />
+      ]}>
+        {startIcon && (
+          <View style={styles.startIconContainer}>
+            {startIcon}
+          </View>
+        )}
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          style={[
+            styles.textInput,
+            {
+              color: value ? theme.colors.gray[900] : theme.colors.gray[500]
+            }
+          ]}
+          placeholderTextColor={theme.colors.gray[500]}
+          secureTextEntry={secureTextEntry}
+          editable={!disabled}
+          onBlur={onBlur}
+          keyboardType={keyboardType}
+          autoCapitalize={autoCapitalize}
+        />
+      </View>
+      {error && (
+        <Typography variant="textXs" style={styles.errorText}>
+          {error}
+        </Typography>
+      )}
+    </View>
   );
 };
 
@@ -114,7 +268,7 @@ const styles = StyleSheet.create({
   },
   input: {
     width: '100%',
-    paddingVertical: 12,
+    // paddingVertical: 12,
     paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: theme.colors.gray[300],
@@ -127,6 +281,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  inputError: {
+    borderColor: theme.colors.error[300],
+  },
+  errorText: {
+    color: theme.colors.error[500],
+    marginTop: -8,
+    marginBottom: 12,
+    // marginLeft: 4,
+    fontWeight: '500',
+  },
+  phoneTextInput: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    fontFamily: theme.typography.fontFamily.plusJakarta,
+    fontSize: theme.typography.variants.textMd.fontSize,
+    color: theme.colors.gray[900],
+    fontWeight: '500'
+  },
+  countryPickerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    height: '100%',
+  },
+  separator: {
+    width: 1,
+    height: '60%',
+    backgroundColor: theme.colors.gray[300],
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -138,7 +323,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 8,
     width: '80%',
-    maxHeight: 300,
+    maxHeight: 600,
     elevation: 5,
     shadowColor: '#000',
     shadowOffset: {
@@ -167,6 +352,14 @@ const styles = StyleSheet.create({
   },
   selectLabel:{
     fontWeight:400
+  },
+  startIconContainer: {
+    marginRight: 8,
+  },
+  textInput: {
+    flex: 1,
+    fontFamily: theme.typography.fontFamily.plusJakarta,
+    fontSize: theme.typography.variants.textMd.fontSize,
   }
 });
 

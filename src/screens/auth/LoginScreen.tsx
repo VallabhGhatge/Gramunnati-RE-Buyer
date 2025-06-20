@@ -14,10 +14,10 @@ import { useTranslation } from 'react-i18next'
 import BackIcon from '../../assets/icons/BackIcon'
 import Logo1 from '../../assets/icons/Logo1'
 import { useSendOtpMutation } from '../../redux/apis/auth.api'
+import { Country } from '../../data/countries'
 
 const LoginScreen = () => {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [selectedCountry, setSelectedCountry] = useState<Country>({ name: 'India', dial_code: '+91', code: 'IN' });
   const [phone, setPhone] = useState('')
   const [agreed, setAgreed] = useState(true)
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
@@ -28,7 +28,7 @@ const LoginScreen = () => {
 
   const handleGetOtp = async () => {
     try {
-      const formattedPhone = `+91${phone}`; // Add +91 prefix
+      const formattedPhone = `${selectedCountry.dial_code}${phone}`;
       const response = await sendOtp(formattedPhone).unwrap();
       
       if (response.s.s) { // Check if success
@@ -63,8 +63,10 @@ const LoginScreen = () => {
 
             <Typography variant="textSm" style={styles.label}>{t('auth.phoneNumber')}</Typography>
             <Input
+              type='phonenumber'
               value={phone}
               onChangeText={setPhone}
+              onCountryChange={setSelectedCountry}
               placeholder={t('auth.enterNumber')}
               style={styles.input}
             />

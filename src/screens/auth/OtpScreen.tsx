@@ -11,8 +11,9 @@ import Logo from '../../assets/icons/logo';
 import Typography from '../../components/ui/Typography';
 import { useTranslation } from 'react-i18next';
 import Logo1 from '../../assets/icons/Logo1';
-import { useVerifyOtpMutation, useLazyGetOnboardingStatusQuery } from '../../redux/apis/auth.api';
+import { useVerifyOtpMutation, useLazyGetOnboardingStatusQuery, useSendOtpMutation } from '../../redux/apis/auth.api';
 import { storage } from '../../hooks/useMMKVStorage';
+import AlertCircleIcon from '../../assets/icons/AlertCircleIcon';
 
 const OtpScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
@@ -24,6 +25,8 @@ const OtpScreen = () => {
   const { t } = useTranslation();
   const [verifyOtp, { isLoading }] = useVerifyOtpMutation();
   const [getOnboardingStatus] = useLazyGetOnboardingStatusQuery();
+  const [sendOtp, { isLoading: isSendingOtp }] = useSendOtpMutation();
+  const [error, setError] = useState<string | null>(null);
   
 
   React.useEffect(() => {
@@ -89,29 +92,35 @@ const OtpScreen = () => {
           phone,
           otp: otp.join('')
         }).unwrap();
-        // if (response.r.data.access_token) {
-        //   navigation.navigate('SuccessScreen', {
-        //     title: 'Your OTP has been successfully verified!',
-        //     subtitle: 'Verification complete! Next, tell us a little about you',
-        //     buttonText: 'Proceed to set profile',
-        //     token:response.r.data.access_token
-        //   });
-        // }
         if (response.s.s) {
           if(!(storage.getBoolean('isGuestUser'))){
             const { data: onboardingData } = await getOnboardingStatus();
-            // if(!(onboardingData?.r.data.onboarding_completed)){
-            //   navigation.navigate('SuccessScreen', {
-            //     title: 'Your OTP has been successfully verified!',
-            //     subtitle: 'Verification complete! Next, tell us a little about you',
-            //     buttonText: 'Proceed to set profile',
-            //   });
-            // }
           }
         }
-      } catch (error) {
-        console.error('Error verifying OTP:', error);
-        // You might want to show an error message to the user here
+      } catch (err:any) {
+        if (err && err.data && err.data.s && err.data.s.s === false) {
+          setError(err.data.s.m);
+        } else {
+          setError('An unexpected error occurred.');
+        }
+        console.error('Error verifying OTP:', err);
+      }
+    }
+  };
+
+  const handleRetry = async () => {
+    if (timer === 0 && !isSendingOtp) {
+      setOtp(['', '', '', '', '', '']);
+      setError(null);
+      if (inputs.current[0]) {
+        inputs.current[0].focus();
+      }
+      try {
+        await sendOtp(phone).unwrap();
+        setTimer(20);
+      } catch (err) {
+        console.error('Error resending OTP:', err);
+        setError('Failed to resend OTP. Please try again.');
       }
     }
   };
@@ -133,9 +142,9 @@ const OtpScreen = () => {
           <View style={styles.otpRow}>
             {otp.map((digit, idx) => (
               <TextInput
+              style={[styles.otpInput, !!error && styles.otpInputError]}
                 key={idx}
                 ref={ref => { inputs.current[idx] = ref; }}
-                style={styles.otpInput}
                 keyboardType="number-pad"
                 maxLength={6}
                 value={digit}
@@ -147,8 +156,17 @@ const OtpScreen = () => {
               />
             ))}
           </View>
+
+          {error && (
+            <View style={styles.errorContainer}>
+              <AlertCircleIcon color={theme.colors.error[500]} size={18}/>
+              <Typography variant="textSm" style={styles.errorText}>
+                {error}
+              </Typography>
+            </View>
+          )}
           <Typography variant='textSm' style={styles.retryText}>
-            {t('otp.didntReceive')} <Typography variant='textSm' style={styles.retryLink} onPress={() => timer === 0 && setTimer(20)}>{t('otp.retry')}</Typography> {t('otp.timerPrefix')} 00:{timer.toString().padStart(2, '0')}
+            {t('otp.didntReceive')} <Typography onPress={handleRetry} variant='textSm' style={styles.retryLink} >{t('otp.retry')}</Typography> {t('otp.timerPrefix')} 00:{timer.toString().padStart(2, '0')}
           </Typography>
           <Button
             title={t('otp.continue')}
@@ -173,17 +191,30 @@ const styles = StyleSheet.create({
     marginBottom: 32,
     alignSelf: 'flex-start',
   },
+  errorContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  errorText: {
+    color: theme.colors.error[500],
+    marginLeft: 8,
+    fontWeight:400
+  },
   container: { flex: 1, backgroundColor: '#fff', justifyContent: 'flex-start' },
   backText: { color: theme.colors.primary[900], fontSize: 16 },
   title: { fontWeight: 'bold',marginBottom: 4, },
   subtitle: {fontWeight:500, marginBottom:22},
-  edit: { color: theme.colors.primary[600], textDecorationLine: 'underline' },
-  otpRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 24 },
+  edit: { color: theme.colors.primary[600], textDecorationLine: 'underline', top:4 },
+  otpRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
   otpInput: { width: 48, height: 56, borderWidth: 1, borderColor: theme.colors.gray[300], borderRadius: 8, textAlign: 'center', fontSize: 24, color: theme.colors.gray[900] },
   retryText: {fontWeight:500, color: theme.colors.gray[500], marginBottom: 24 },
-  retryLink: { color: theme.colors.primary[600], textDecorationLine: 'underline' },
+  retryLink: { color: theme.colors.primary[600], textDecorationLine: 'underline', top:5 },
   btn: { backgroundColor: theme.colors.gray[200] },
   btnActive: { backgroundColor: theme.colors.primary[900] },
+  otpInputError: {
+    borderColor: theme.colors.error[300],
+  },
 });
 
 export default OtpScreen; 

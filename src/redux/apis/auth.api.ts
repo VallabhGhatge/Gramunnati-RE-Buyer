@@ -1,5 +1,6 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { storage } from '../../hooks/useMMKVStorage';
+import { getTrackingId, getDeviceId } from '../../utils/device';
 
 // Types for request and response
 interface RequestMetadata {
@@ -126,6 +127,22 @@ interface SaveCropsResponse extends BaseResponse {
   };
 }
 
+interface GuestLoginRequest {
+  md: RequestMetadata;
+  r: {
+    deviceId: string;
+    selected_language: string;
+  };
+}
+
+interface GuestLoginResponse extends BaseResponse {
+  r: {
+    data: {
+      access_token: string;
+    };
+  };
+}
+
 // Helper to generate tracking ID
 const generateTrackingId = () => {
   const timestamp = Date.now();
@@ -136,7 +153,7 @@ const generateTrackingId = () => {
 // Helper to get base request with tracking ID
 const getBaseRequest = () => ({
   md: {
-    trackingId: generateTrackingId(),
+    trackingId: getTrackingId(),
   },
 });
 
@@ -144,7 +161,7 @@ const getBaseRequest = () => ({
 export const authApi = createApi({
   reducerPath: 'authApi',
   baseQuery: fetchBaseQuery({
-    baseUrl: 'http://192.168.1.13:3000',
+    baseUrl: 'http://ec2-3-111-52-145.ap-south-1.compute.amazonaws.com:3000',
     prepareHeaders: (headers) => {
       const token = storage.getString('accessToken');
       if (token) {
@@ -179,23 +196,37 @@ export const authApi = createApi({
       },
     }),
     verifyOtp: builder.mutation<VerifyOtpResponse, { phone: string; otp: string }>({
-      query: ({ phone, otp }) => {
-        const request = {
-          ...getBaseRequest(),
-          r: {
-            phone,
-            otp,
-            role: 'buyer',
-            selected_language: 'en',
-            deviceId: 'a3d0e222-94ef-4d43-939b-1733f7ddaa6e', // You might want to make this dynamic
-          },
-        };
-        console.log('🔵 Verify OTP Request:', JSON.stringify(request, null, 2));
-        return {
-          url: '/auth/verify-otp',
-          method: 'POST',
-          body: request,
-        };
+      queryFn: async ({ phone, otp }, api, extraOptions, baseQuery) => {
+        try {
+          const deviceId = await getDeviceId();
+          const selectedLanguage = storage.getString('APP_LANGUAGE') || 'en';
+          
+          const request = {
+            ...getBaseRequest(),
+            r: {
+              phone,
+              otp,
+              role: 'buyer',
+              selected_language: selectedLanguage,
+              deviceId,
+            },
+          };
+          console.log('🔵 Verify OTP Request:', JSON.stringify(request, null, 2));
+          
+          const result = await baseQuery({
+            url: '/auth/verify-otp',
+            method: 'POST',
+            body: request,
+          });
+
+          if (result.error) {
+            return { error: result.error };
+          }
+
+          return { data: result.data as VerifyOtpResponse };
+        } catch (error) {
+          return { error: { status: 'CUSTOM_ERROR', error: 'Failed to get device ID' } };
+        }
       },
       async onQueryStarted(_, { queryFulfilled }) {
         try {
@@ -291,6 +322,50 @@ export const authApi = createApi({
         }
       },
     }),
+    guestLogin: builder.mutation<GuestLoginResponse, void>({
+      queryFn: async (_, api, extraOptions, baseQuery) => {
+        try {
+          const deviceId = await getDeviceId();
+          const selectedLanguage = storage.getString('APP_LANGUAGE') || 'en';
+          
+          const request: GuestLoginRequest = {
+            ...getBaseRequest(),
+            r: {
+              deviceId,
+              selected_language: selectedLanguage,
+            },
+          };
+          console.log('🔵 Guest Login Request:', JSON.stringify(request, null, 2));
+          
+          const result = await baseQuery({
+            url: '/guest/login',
+            method: 'POST',
+            body: request,
+          });
+
+          if (result.error) {
+            return { error: result.error };
+          }
+
+          return { data: result.data as GuestLoginResponse };
+        } catch (error) {
+          return { error: { status: 'CUSTOM_ERROR', error: 'Failed to get device ID' } };
+        }
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Guest Login Response:', JSON.stringify(data, null, 2));
+          if (data.r.data.access_token) {
+            storage.set('isGuestUser', "true");
+            storage.set('accessToken', data.r.data.access_token);
+            console.log('🔐 Guest access token stored successfully');
+          }
+        } catch (error) {
+          console.error('❌ Guest Login Error:', error);
+        }
+      },
+    }),
   }),
 });
 
@@ -303,8 +378,6 @@ export const {
   useUpdateProfileMutation,
   useGetCropsQuery,
   useLazyGetCropsQuery,
-  useSaveCropsMutation
+  useSaveCropsMutation,
+  useGuestLoginMutation
 } = authApi;
-
-// Set default is_guest_user flag in MMKV
-storage.set('is_guest_user', false);

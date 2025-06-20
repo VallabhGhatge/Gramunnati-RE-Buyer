@@ -11,6 +11,13 @@ import ProfileScreen from '../screens/ProfileScreen';
 import ProfileSetupScreen from '../screens/ProfileSetupScreen';
 import CropTypeScreen from '../screens/auth/CropTypeScreen';
 import { useGetOnboardingStatusQuery } from '../redux/apis/auth.api';
+import HomeIcon from '../assets/icons/HomeIcon';
+import OrderIcon from '../assets/icons/OrderIcon';
+import BagIcon from '../assets/icons/BagIcon';
+import ProfileIcon from '../assets/icons/ProfileIcon';
+import Typography from '../components/ui/Typography';
+import theme from '../theme';
+import LinearGradient from 'react-native-linear-gradient';
 // If you haven't installed these, run: npm install react-native-vector-icons
 // import Ionicons from 'react-native-vector-icons/Ionicons';
 // import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -45,10 +52,22 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                 style={styles.centerTabButton}
                 activeOpacity={0.8}
               >
-                <View style={styles.centerCircle}>
-                  <Text style={styles.centerTemp}>29°</Text>
-                </View>
-                <Text style={[styles.tabLabel, isFocused && styles.focusedLabel, { marginTop: 4, textDecorationLine: 'underline' }]}>Temp. Today</Text>
+                <LinearGradient
+                  style={styles.centerCircleBorder}
+                  colors={['#B2D534', theme.colors.primary[700]]}
+                  start={{ x: 0.8, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <LinearGradient
+                    style={styles.centerCircle}
+                    colors={[theme.colors.primary[600], "#708622"]}
+                    start={{ x: 0.8, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Typography variant="displayXs" style={styles.centerTemp}>29°</Typography>
+                  </LinearGradient>
+                </LinearGradient>
+                <Typography variant="textXs" style={[styles.tabLabel, isFocused && styles.focusedLabel, {bottom: 6, marginTop: 4, textDecorationLine: 'underline' }]}>Temp.Today</Typography>
               </TouchableOpacity>
             </View>
           );
@@ -57,13 +76,13 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         // Icon selection (fallback to emoji if vector icons are missing)
         let icon;
         if (route.name === 'Home') {
-          icon = <Text style={{ fontSize: 24, color: isFocused ? '#183D1B' : '#7A7A7A' }}>🏠</Text>;
+          icon = <HomeIcon active={isFocused}/>;
         } else if (route.name === 'Orders') {
-          icon = <Text style={{ fontSize: 24, color: isFocused ? '#183D1B' : '#7A7A7A' }}>📦</Text>;
+          icon = <OrderIcon active={isFocused}/>;
         } else if (route.name === 'Bag') {
-          icon = <Text style={{ fontSize: 24, color: isFocused ? '#183D1B' : '#7A7A7A' }}>🛍️</Text>;
+          icon = <BagIcon active={isFocused}/>;
         } else if (route.name === 'Profile') {
-          icon = <Text style={{ fontSize: 24, color: isFocused ? '#183D1B' : '#7A7A7A' }}>👤</Text>;
+          icon = <ProfileIcon active={isFocused}/>;
         }
 
         return (
@@ -77,7 +96,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             activeOpacity={0.8}
           >
             {icon}
-            <Text style={[styles.tabLabel, isFocused && styles.focusedLabel, route.name === 'Bag' && styles.bagLabel]}>{label}</Text>
+            <Typography variant="textXs" style={[styles.tabLabel, isFocused && styles.focusedLabel]}>{label}</Typography>
           </TouchableOpacity>
         );
       })}
@@ -102,10 +121,11 @@ function TabNavigator() {
 }
 
 function MainNavigator() {
-  const { isGuestUser, isOnboardingComplete } = useAuth();
+  const { isGuest, isOnboardingComplete, } = useAuth();
+  console.log("GUEST USER STATE:", { isGuest, isOnboardingComplete });
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      {!isGuestUser && !isOnboardingComplete ? (
+      {!isGuest && !isOnboardingComplete ? (
         <>
           <Stack.Screen name="ProfileSetupScreen" component={ProfileSetupScreen} />
           <Stack.Screen name="CropTypeScreen" component={CropTypeScreen} />
@@ -141,9 +161,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   tabLabel: {
-    fontSize: 14,
-    color: '#7A7A7A',
     marginTop: 2,
+    color: theme.colors.gray[500],
+    fontWeight:500
   },
   focusedLabel: {
     color: '#183D1B',
@@ -156,16 +176,16 @@ const styles = StyleSheet.create({
   centerTabWrapper: {
     flex: 1,
     alignItems: 'center',
-    marginTop: -30,
+    marginTop: -60,
   },
   centerTabButton: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   centerCircle: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     backgroundColor: '#4B8F29', // fallback for linear-gradient
     alignItems: 'center',
     justifyContent: 'center',
@@ -177,8 +197,22 @@ const styles = StyleSheet.create({
   },
   centerTemp: {
     color: '#fff',
-    fontSize: 32,
     fontWeight: 'bold',
+    left:3
+  },
+  centerCircleBorder: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 8,
+    bottom:12
   },
 });
 

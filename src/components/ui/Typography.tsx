@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, TextProps, StyleSheet, TextStyle } from 'react-native';
+import { Text, TextProps, StyleSheet, TextStyle, Pressable, StyleProp } from 'react-native';
 import theme from '../../theme';
 
 type Variant = keyof typeof theme.typography.variants;
@@ -7,8 +7,9 @@ type Variant = keyof typeof theme.typography.variants;
 type TypographyProps = TextProps & {
   variant?: Variant;
   fontFamily?: keyof typeof theme.typography.fontFamily;
-  style?: TextStyle | any;
+  style?: StyleProp<TextStyle>;
   children: React.ReactNode;
+  onPress?: () => void;
 };
 
 const allowedFontWeights = [
@@ -21,6 +22,7 @@ const Typography: React.FC<TypographyProps> = ({
   fontFamily = 'geist',
   style,
   children,
+  onPress,
   ...rest
 }) => {
   const variantStyle = theme.typography.variants[variant] || {};
@@ -39,7 +41,7 @@ const Typography: React.FC<TypographyProps> = ({
     fontWeight = String(variantStyle.fontWeight) as TextStyle['fontWeight'];
   }
 
-  return (
+  const textComponent = (
     <Text
       style={[
         {
@@ -55,6 +57,16 @@ const Typography: React.FC<TypographyProps> = ({
       {children}
     </Text>
   );
+
+  if (onPress) {
+    return (
+      <Pressable onPress={onPress}>
+        {textComponent}
+      </Pressable>
+    );
+  }
+
+  return textComponent;
 };
 
 export default Typography; 

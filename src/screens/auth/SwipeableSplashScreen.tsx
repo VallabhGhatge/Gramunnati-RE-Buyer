@@ -10,14 +10,17 @@ import { splashData } from '../../data/splashData';
 import { AuthStackParamList } from '../../types/auth-stack-param.type';
 import { useTranslation } from 'react-i18next';
 import { storage } from '../../hooks/useMMKVStorage';
+import { useGuestLoginMutation } from '../../redux/apis/auth.api';
 
 const { width: screenWidth } = Dimensions.get('window');
 
 const SwipeableSplashScreen = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
   const flatListRef = useRef(null);
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const { t } = useTranslation();
+  const [guestLogin] = useGuestLoginMutation();
 
   const onViewableItemsChanged = ({ viewableItems }: any) => {
     if (viewableItems.length > 0) {
@@ -29,10 +32,22 @@ const SwipeableSplashScreen = () => {
     itemVisiblePercentThreshold: 50
   };
 
-  const handleRemindLater = () => {
-    storage.set('SPLASH_SEEN', true)
-    // Handle remind me later action
-    console.log('Remind me later pressed');
+  const handleRemindLater = async () => {
+    try {
+      setIsLoading(true);
+      storage.set('SPLASH_SEEN', true);
+      await guestLogin().unwrap();
+      // Navigate to the main app screen or home screen
+      // navigation.reset({
+      //   index: 0,
+      //   routes: [{ name: 'MainTabs' }],
+      // });
+    } catch (error) {
+      console.error('Failed to login as guest:', error);
+      // Handle error appropriately
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSignIn = () => {
@@ -88,10 +103,13 @@ const SwipeableSplashScreen = () => {
             variant='secondary'
             title={t('splash.remindLater')}
             onPress={handleRemindLater}
+            loading={isLoading}
+            disabled={isLoading}
           />
           <Button
             title={t('splash.signInSignUp')}
             onPress={handleSignIn}
+            disabled={isLoading}
           />
         </View>
       </View>

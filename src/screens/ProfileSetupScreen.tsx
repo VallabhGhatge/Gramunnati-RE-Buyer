@@ -9,23 +9,12 @@ import theme from '../theme';
 import { AuthStackParamList } from '../types/auth-stack-param.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import BackIcon from '../assets/icons/BackIcon';
 import { useTranslation } from 'react-i18next';
 import Logo1 from '../assets/icons/Logo1';
 import { useUpdateProfileMutation } from '../redux/apis/auth.api';
 import { useDispatch } from 'react-redux';
 import { setUser } from '../redux/slices/auth.slice';
-
-const stateOptions = [
-  { label: 'Maharashtra', value: 'maharashtra' },
-  { label: 'Gujarat', value: 'gujarat' },
-  { label: 'Punjab', value: 'punjab' },
-];
-const cityOptions = [
-  { label: 'Mumbai', value: 'mumbai' },
-  { label: 'Pune', value: 'pune' },
-  { label: 'Ahmedabad', value: 'ahmedabad' },
-];
+import { stateOptions, stateCityData } from '../utils/locationData';
 
 const ProfileSetupScreen = () => {
   const [firstName, setFirstName] = useState('');
@@ -34,14 +23,96 @@ const ProfileSetupScreen = () => {
   const [address, setAddress] = useState('');
   const [state, setState] = useState('');
   const [city, setCity] = useState('');
+  const [cityOptions, setCityOptions] = useState<{ label: string; value: string }[]>([])
   const [pincode, setPincode] = useState('');
+  const [errors, setErrors] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    address: '',
+    state: '',
+    city: '',
+    pincode: '',
+  })
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const { t } = useTranslation();
   const [updateProfile, { isLoading }] = useUpdateProfileMutation();
   const dispatch = useDispatch();
-  const isFormValid = firstName && lastName && email && address && state && city && pincode;
+
+  const isFormValid =
+    firstName.trim() !== '' &&
+    lastName.trim() !== '' &&
+    email.trim() !== '' &&
+    address.trim() !== '' &&
+    state.trim() !== '' &&
+    city.trim() !== '' &&
+    pincode.trim() !== '' &&
+    Object.values(errors).every(error => !error)
+
+  const validateEmail = (email: string) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email || email.trim() === '') {
+      return t('This field is required');
+    }
+    if (!emailRegex.test(email)) {
+      return t('Please enter a valid email address');
+    }
+    return '';
+  };
+
+  const validatePincode = (pincode: string) => {
+    const pincodeRegex = /^[1-9][0-9]{5}$/;
+    if (!pincode || pincode.trim() === '') {
+      return t('This field is required');
+    }
+    if (!pincodeRegex.test(pincode)) {
+      return t('Please enter a valid 6-digit pincode');
+    }
+    return '';
+  };
+
+  const validateField = (field: string, value: string) => {
+    if (!value || value.trim() === '') {
+      return t('This field is required')
+    }
+    
+    // Special validation for email and pincode
+    if (field === 'email') {
+      return validateEmail(value);
+    }
+    if (field === 'pincode') {
+      return validatePincode(value);
+    }
+    
+    return ''
+  }
+
+  const handleFieldChange = (field: string, value: string, setter: (value: string) => void) => {
+    setter(value);
+    // Clear error when user starts typing
+    if (errors[field as keyof typeof errors]) {
+      setErrors(prev => ({ ...prev, [field]: '' }));
+    }
+  };
+
+  const handleFieldBlur = (field: string, value: string) => {
+    setErrors(prev => ({ ...prev, [field]: validateField(field, value) }));
+  };
 
   const handleSubmit = async () => {
+    const newErrors = {
+      firstName: validateField('firstName', firstName),
+      lastName: validateField('lastName', lastName),
+      email: validateField('email', email),
+      address: validateField('address', address),
+      state: validateField('state', state),
+      city: validateField('city', city),
+      pincode: validateField('pincode', pincode),
+    }
+    setErrors(newErrors)
+    if (Object.values(newErrors).some(error => error)) {
+      return
+    }
     try {
       const response = await updateProfile({
         first_name: firstName,
@@ -54,7 +125,7 @@ const ProfileSetupScreen = () => {
       }).unwrap();
 
       if (response.s.s) {
-        
+
         dispatch(setUser(response.r.data.user));
         navigation.navigate('CropTypeScreen');
       }
@@ -62,6 +133,16 @@ const ProfileSetupScreen = () => {
       console.error('Error updating profile:', error);
     }
   };
+
+  React.useEffect(() => {
+    if (state) {
+      setCityOptions(stateCityData[state] || [])
+      setCity('')
+    } else {
+      setCityOptions([])
+      setCity('')
+    }
+  }, [state])
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -82,39 +163,73 @@ const ProfileSetupScreen = () => {
           </Typography>
 
           <Typography variant="textSm" style={styles.label}>{t('profile.firstName')}</Typography>
-          <Input value={firstName} onChangeText={setFirstName} placeholder={t('profile.enterFirstName')} style={styles.input} />
+          <Input
+            onBlur={() => handleFieldBlur('firstName', firstName)}
+            error={errors.firstName}
+            value={firstName} 
+            onChangeText={(value) => handleFieldChange('firstName', value, setFirstName)} 
+            placeholder={t('profile.enterFirstName')} 
+            style={styles.input} />
 
           <Typography variant="textSm" style={styles.label}>{t('profile.lastName')}</Typography>
-          <Input value={lastName} onChangeText={setLastName} placeholder={t('profile.enterLastName')} style={styles.input} />
+          <Input
+            onBlur={() => handleFieldBlur('lastName', lastName)}
+            error={errors.lastName}
+            value={lastName} 
+            onChangeText={(value) => handleFieldChange('lastName', value, setLastName)} 
+            placeholder={t('profile.enterLastName')} 
+            style={styles.input} />
 
           <Typography variant="textSm" style={styles.label}>{t('profile.email')}</Typography>
-          <Input value={email} onChangeText={setEmail} placeholder={t('profile.enterEmail')} style={styles.input} />
+          <Input
+            onBlur={() => handleFieldBlur('email', email)}
+            error={errors.email}
+            value={email} 
+            onChangeText={(value) => handleFieldChange('email', value, setEmail)} 
+            placeholder={t('profile.enterEmail')} 
+            style={styles.input} />
 
           <Typography variant="textSm" style={styles.label}>{t('profile.address')}</Typography>
-          <Input value={address} onChangeText={setAddress} placeholder={t('profile.enterAddress')} style={styles.input} />
+          <Input
+            onBlur={() => handleFieldBlur('address', address)}
+            error={errors.address}
+            value={address} 
+            onChangeText={(value) => handleFieldChange('address', value, setAddress)} 
+            placeholder={t('profile.enterAddress')} 
+            style={styles.input} />
 
           <Typography variant="textSm" style={styles.label}>{t('profile.state')}</Typography>
           <Input
+            onBlur={() => handleFieldBlur('state', state)}
+            error={errors.state}
             value={state}
             type="select"
             options={stateOptions}
-            onSelect={setState}
+            onSelect={(value) => handleFieldChange('state', value, setState)}
             placeholder={t('profile.selectState')}
             style={styles.input}
           />
 
           <Typography variant="textSm" style={styles.label}>{t('profile.city')}</Typography>
           <Input
+            onBlur={() => handleFieldBlur('city', city)}
+            error={errors.city}
             value={city}
             type="select"
             options={cityOptions}
-            onSelect={setCity}
+            onSelect={(value) => handleFieldChange('city', value, setCity)}
             placeholder={t('profile.selectCity')}
             style={styles.input}
           />
 
           <Typography variant="textSm" style={styles.label}>{t('profile.pincode')}</Typography>
-          <Input value={pincode} onChangeText={setPincode} placeholder={t('profile.enterPincode')} style={styles.input} />
+          <Input
+            onBlur={() => handleFieldBlur('pincode', pincode)}
+            error={errors.pincode}
+            value={pincode} 
+            onChangeText={(value) => handleFieldChange('pincode', value, setPincode)} 
+            placeholder={t('profile.enterPincode')} 
+            style={styles.input} />
 
           <Button
             title={t('common.continue')}

@@ -146,10 +146,12 @@ const styles = StyleSheet.create({
     marginTop: 16,
     color: "#5E5E5E",
     textAlign: 'left',
+    fontWeight:500
   },
   link: {
     color: theme.colors.primary[600],
     textDecorationLine: 'underline',
+    top:5
   },
   bottomContainer: {
     width: '100%',

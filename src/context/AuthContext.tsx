@@ -8,7 +8,7 @@ import { useAppSelector } from '../redux/hooks';
 
 interface AuthContextType {
   isAuthenticated: boolean;
-  isGuestUser: boolean;
+  isGuest: boolean;
   isOnboardingComplete: boolean;
   appLanguage: string | null;
   isSplashSeen: boolean;
@@ -87,6 +87,14 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
     setIsAuthenticated(!!accessToken);
   }, [accessToken, setIsAuthenticated]);
 
+  useEffect(()=>{
+    console.log("GUEST USER VAL:UE CHANGED", isGuestUser)
+  }, [isGuestUser, setIsGuestUser])
+
+  useEffect(()=>{
+    console.log("Onboarding USER VAL:UE CHANGED", isOnboardingComplete)
+  }, [isOnboardingComplete, setIsOnboardingComplete])
+
   // ✅ Login function: Stores user + tokens
   const login = async (tokens: StorageToken, isGuest: boolean) => {
     const {accessToken, refreshToken} = tokens;
@@ -141,7 +149,7 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
     <AuthContext.Provider 
       value={{
         isAuthenticated, 
-        isGuestUser: isGuest, 
+        isGuest, 
         isOnboardingComplete: isOnboardingDone,
         appLanguage: appLanguage || null,
         isSplashSeen: isSplashSeen || false,

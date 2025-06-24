@@ -99,9 +99,9 @@ const OtpScreen = () => {
         }
       } catch (err:any) {
         if (err && err.data && err.data.s && err.data.s.s === false) {
-          setError(err.data.s.m);
+          setError(t('otp.invalidOtp'));
         } else {
-          setError('An unexpected error occurred.');
+          setError(t('otp.invalidOtp'));
         }
         console.error('Error verifying OTP:', err);
       }
@@ -120,7 +120,7 @@ const OtpScreen = () => {
         setTimer(20);
       } catch (err) {
         console.error('Error resending OTP:', err);
-        setError('Failed to resend OTP. Please try again.');
+        setError(t('otp.resendFailed'));
       }
     }
   };
@@ -146,7 +146,7 @@ const OtpScreen = () => {
                 key={idx}
                 ref={ref => { inputs.current[idx] = ref; }}
                 keyboardType="number-pad"
-                maxLength={6}
+                maxLength={1}
                 value={digit}
                 onChangeText={text => handleChange(text, idx)}
                 onKeyPress={e => handleKeyPress(e, idx)}

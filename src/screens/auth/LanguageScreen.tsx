@@ -1,9 +1,9 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { View, StyleSheet, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LanguageRadioButton from '../../components/common/LanguageRadioButton';
 import { useNavigation } from '@react-navigation/native';
-import { useMMKVStorage, storage } from '../../hooks/useMMKVStorage';
+import { storage } from '../../hooks/useMMKVStorage';
 import Typography from '../../components/ui/Typography';
 import Button from '../../components/ui/Button';
 import theme from '../../theme';
@@ -36,15 +36,6 @@ const LanguageScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const selected = storage.getString(LANGUAGE_KEY);
   const [localSelected, setLocalSelected] = React.useState<string | null>(selected ?? null);
-  // const [loading, setLoading] = React.useState(true);
-
-  // useEffect(() => {
-  //   if (selected) {
-  //     navigation.reset({ index: 0, routes: [{ name: 'SwipeableSplashScreen' }] });
-  //   } else {
-  //     setLoading(false);
-  //   }
-  // }, [selected, navigation]);
 
   const onAccept = () => {
     if (!localSelected) return;
@@ -61,7 +52,7 @@ const LanguageScreen = () => {
         <View style={{ flex: 1 }}>
           <Typography variant="displayMd" style={styles.title}>
             Welcome to{"\n"}
-            <Typography variant="displayMd" fontFamily="geist" style={styles.bold}>
+            <Typography variant="displayMd" style={styles.bold}>
               Farmers <Typography style={styles.emoji}>🌾</Typography>
             </Typography>
           </Typography>

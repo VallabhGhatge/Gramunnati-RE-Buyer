@@ -26,6 +26,7 @@ export default {
     byLoggingIn: 'लॉगिन करून, मी सहमत आहे',
     byClicking: 'क्लिक करून, मी सहमत आहे',
     andSafetyGuidelines: 'आणि सुरक्षा मार्गदर्शक तत्त्वांशी',
+    phoneNumberMustBe10Digits: 'फोन नंबर नेमके 10 अंकांचा असावा',
   },
   profile: {
     setupYour: 'आपला',
@@ -45,6 +46,11 @@ export default {
     selectCity: 'शहर निवडा',
     pincode: 'पिन कोड',
     enterPincode: 'आपला पिन कोड टाका'
+  },
+  errors: {
+    fieldRequired: 'हा फील्ड आवश्यक आहे',
+    invalidEmail: 'कृपया एक वैध ईमेल पत्ता टाका',
+    invalidPincode: 'कृपया एक वैध 6-अंकीय पिन कोड टाका',
   },
   success: {
     title: 'यशस्वी!',
@@ -79,6 +85,8 @@ export default {
     retry: 'पुन्हा प्रयत्न करा',
     continue: 'सुरू ठेवा',
     timerPrefix: 'मध्ये',
+    invalidOtp: 'अवैध OTP. कृपया पुन्हा प्रयत्न करा.',
+    resendFailed: 'OTP पुन्हा पाठवण्यात अयशस्वी. कृपया पुन्हा प्रयत्न करा.',
   },
   languages: {
     en: {
@@ -93,5 +101,11 @@ export default {
       label: 'मराठी',
       description: 'शेतकऱ्यांचा विश्वास, आमचा प्राधान्य',
     },
+  },
+  crop: {
+    selectYourCrops: 'आपली पिके निवडा',
+    helpUsUnderstandFarm: 'आम्हाला तुमची शेती अधिक चांगल्या प्रकारे समजून घेण्यास मदत करा',
+    skip: 'वगळा',
+    continue: 'मुख्यपृष्ठावर जा',
   },
 }; 

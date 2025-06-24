@@ -26,6 +26,7 @@ export default {
     byLoggingIn: 'By logging in, I agree to',
     byClicking: 'By clicking, I agree with',
     andSafetyGuidelines: 'and safety guidelines',
+    phoneNumberMustBe10Digits: 'Phone number must be exactly 10 digits',
   },
   profile: {
     setupYour: 'Set up your',
@@ -45,6 +46,11 @@ export default {
     selectCity: 'Select city',
     pincode: 'Pin code',
     enterPincode: 'Enter your pincode'
+  },
+  errors: {
+    fieldRequired: 'This field is required',
+    invalidEmail: 'Please enter a valid email address',
+    invalidPincode: 'Please enter a valid 6-digit pincode',
   },
   success: {
     title: 'Success!',
@@ -79,6 +85,8 @@ export default {
     retry: "Retry",
     continue: "Continue",
     timerPrefix: "in",
+    invalidOtp: "Invalid OTP. Please try again.",
+    resendFailed: "Failed to resend OTP. Please try again.",
   },
   languages: {
     en: {
@@ -93,5 +101,11 @@ export default {
       label: 'मराठी',
       description: 'शेतकऱ्यांचा विश्वास, आमचा प्राधान्य',
     },
+  },
+  crop: {
+    selectYourCrops: 'Select your crops',
+    helpUsUnderstandFarm: 'Help us understand your farm better',
+    skip: 'Skip',
+    continue: 'Continue to home',
   },
 }; 

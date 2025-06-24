@@ -19,12 +19,24 @@ import { Country } from '../../data/countries'
 const LoginScreen = () => {
   const [selectedCountry, setSelectedCountry] = useState<Country>({ name: 'India', dial_code: '+91', code: 'IN' });
   const [phone, setPhone] = useState('')
+  const [phoneError, setPhoneError] = useState<string | undefined>(undefined);
   const [agreed, setAgreed] = useState(true)
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const { t } = useTranslation();
   const [sendOtp, { isLoading }] = useSendOtpMutation();
 
-  const isPhoneValid = phone.length >= 10; // basic validation
+  const handlePhoneChange = (text: string) => {
+    // Only allow numbers
+    const cleaned = text.replace(/[^0-9]/g, '');
+    if (cleaned.length > 10) {
+      setPhoneError(t('auth.phoneNumberMustBe10Digits'));
+    } else {
+      setPhoneError(undefined);
+    }
+    setPhone(cleaned);
+  };
+
+  const isPhoneValid = phone.length === 10 && !phoneError;
 
   const handleGetOtp = async () => {
     try {
@@ -53,11 +65,11 @@ const LoginScreen = () => {
             </TouchableOpacity>
             <Typography variant="displayMd" style={styles.title}>
               {t('auth.startJourney')}{"\n"}
-              <Typography variant="displayMd" fontFamily="geist" style={styles.bold}>
+              <Typography variant="displayMd" style={styles.bold}>
                 {t('auth.farmJourney')} <Typography style={styles.emoji}>🌱</Typography>
               </Typography>
             </Typography>
-            <Typography variant="textMd" style={styles.subtitle}>
+            <Typography variant="textSm" style={styles.subtitle}>
               {t('auth.signupSubtitle')}
             </Typography>
 
@@ -65,10 +77,11 @@ const LoginScreen = () => {
             <Input
               type='phonenumber'
               value={phone}
-              onChangeText={setPhone}
+              onChangeText={handlePhoneChange}
               onCountryChange={setSelectedCountry}
               placeholder={t('auth.enterNumber')}
               style={styles.input}
+              error={phoneError}
             />
 
             <View style={styles.checkboxRow}>

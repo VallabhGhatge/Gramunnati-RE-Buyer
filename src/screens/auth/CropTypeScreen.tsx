@@ -50,10 +50,10 @@ const CropTypeScreen = () => {
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
                 <Logo1 height={100} width={60} />
                 <Typography variant="displaySm" style={styles.title}>
-                    {t('Select your crops')}
+                    {t('crop.selectYourCrops')}
                 </Typography>
                 <Typography variant="textSm" style={styles.subtitle}>
-                    {t('Help us understand  your farm better')}
+                    {t('crop.helpUsUnderstandFarm')}
                 </Typography>
                 {isLoading ? (
                     <ActivityIndicator size="large" color={theme.colors.primary[500]} style={{ marginTop: 32 }} />
@@ -102,12 +102,12 @@ const CropTypeScreen = () => {
                 )}
                 <Button
                     variant='outline'
-                    title={t('Skip')}
+                    title={t('crop.skip')}
                     loading={isSaving}
                     onPress={handleSkip}
                 />
                 <Button
-                    title={t('Continue to home')}
+                    title={t('crop.continue')}
                     loading={isSaving}
                     onPress={handleContinue}
                     style={{ marginTop: 14 }}

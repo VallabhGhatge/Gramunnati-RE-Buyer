@@ -52,10 +52,11 @@ const ProfileSetupScreen = () => {
   const validateEmail = (email: string) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!email || email.trim() === '') {
-      return t('This field is required');
+
+      return t('errors.fieldRequired');
     }
     if (!emailRegex.test(email)) {
-      return t('Please enter a valid email address');
+      return t('errors.invalidEmail');
     }
     return '';
   };
@@ -63,17 +64,17 @@ const ProfileSetupScreen = () => {
   const validatePincode = (pincode: string) => {
     const pincodeRegex = /^[1-9][0-9]{5}$/;
     if (!pincode || pincode.trim() === '') {
-      return t('This field is required');
+      return t('errors.fieldRequired');
     }
     if (!pincodeRegex.test(pincode)) {
-      return t('Please enter a valid 6-digit pincode');
+      return t('errors.invalidPincode');
     }
     return '';
   };
 
   const validateField = (field: string, value: string) => {
     if (!value || value.trim() === '') {
-      return t('This field is required')
+      return t('errors.fieldRequired')
     }
     
     // Special validation for email and pincode
@@ -229,7 +230,9 @@ const ProfileSetupScreen = () => {
             value={pincode} 
             onChangeText={(value) => handleFieldChange('pincode', value, setPincode)} 
             placeholder={t('profile.enterPincode')} 
-            style={styles.input} />
+            style={styles.input}
+            keyboardType="numeric"
+          />
 
           <Button
             title={t('common.continue')}

@@ -4,6 +4,8 @@ import { ViewStyle } from 'react-native';
 
 interface LogoProps {
     style?: ViewStyle;
+    height?:any,
+    width?:any
 }
 
 const SuccessIcon: React.FC<LogoProps> = ({height=126, width=126}:any) => {

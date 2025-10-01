@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Keyboard, TouchableWithoutFeedback, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Logo from '../assets/icons/logo';
@@ -11,7 +11,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import Logo1 from '../assets/icons/Logo1';
-import { useUpdateProfileMutation } from '../redux/apis/auth.api';
+import { useCheckPincodeServiceabilityQuery, useGetPincodeDetailsQuery, useUpdateProfileMutation } from '../redux/apis/auth.api';
 import { useDispatch } from 'react-redux';
 import { setUser } from '../redux/slices/auth.slice';
 import { stateOptions, stateCityData } from '../utils/locationData';
@@ -30,14 +30,25 @@ const ProfileSetupScreen = () => {
     lastName: '',
     email: '',
     address: '',
+    pincode: '',
     state: '',
     city: '',
-    pincode: '',
   })
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const { t } = useTranslation();
   const [updateProfile, { isLoading }] = useUpdateProfileMutation();
   const dispatch = useDispatch();
+  const [currentPincode, setCurrentPincode] = useState<string | null>(null)
+  const { data: serviceabilityData, isLoading: isCheckingServiceability } = useCheckPincodeServiceabilityQuery(
+    currentPincode || '',
+    { skip: !currentPincode }
+  )
+
+  const { data: pincodeDetailsData, isLoading: isGettingPincodeDetails } = useGetPincodeDetailsQuery(
+    currentPincode || '',
+    { skip: !currentPincode || !serviceabilityData?.r.data }
+  )
+
 
   const isFormValid =
     firstName.trim() !== '' &&
@@ -76,7 +87,7 @@ const ProfileSetupScreen = () => {
     if (!value || value.trim() === '') {
       return t('errors.fieldRequired')
     }
-    
+
     // Special validation for email and pincode
     if (field === 'email') {
       return validateEmail(value);
@@ -84,7 +95,7 @@ const ProfileSetupScreen = () => {
     if (field === 'pincode') {
       return validatePincode(value);
     }
-    
+
     return ''
   }
 
@@ -135,7 +146,7 @@ const ProfileSetupScreen = () => {
     }
   };
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (state) {
       setCityOptions(stateCityData[state] || [])
       setCity('')
@@ -144,6 +155,75 @@ const ProfileSetupScreen = () => {
       setCity('')
     }
   }, [state])
+
+  const handlePincodeChange = (value: string) => {
+    setPincode(value)
+    if (errors['pincode' as keyof typeof errors]) {
+      setErrors(prev => ({ ...prev, ['pincode']: '' }));
+    }
+    if (value.length < 6) {
+      setState('')
+      setCity('')
+    }
+    if (value.length === 6 && /^\d{6}$/.test(value)) {
+      setCurrentPincode(value)
+    }
+  }
+
+  // useEffect(() => {
+  //   if (state) {
+  //     setCityOptions(stateDistrictData[state] || [])
+  //     setDistrict('')
+  //   } else {
+  //     setDistrictOptions([])
+  //     setDistrict('')
+  //   }
+  // }, [state])
+
+  useEffect(() => {
+    if (serviceabilityData && currentPincode) {
+      if (serviceabilityData.r.data) {
+        setErrors(prev => ({ ...prev, ['pincode']: validateField('pincode', pincode) }));
+      } else {
+        setErrors(prev => ({ ...prev, ['pincode']: t('This pincode is not serviceable') }));
+        setState('')
+        setCity('')
+        setCurrentPincode(null)
+      }
+    }
+  }, [serviceabilityData, currentPincode, t])
+
+  useEffect(() => {
+    if (pincodeDetailsData?.r.data) {
+      const { state: stateName, district: districtName } = pincodeDetailsData.r.data
+      const stateOption = stateOptions.find(option =>
+        option.label.toLowerCase() === stateName.toLowerCase()
+      )
+
+      if (stateOption) {
+        setState(stateOption.value)
+        setDistrictNameFromAPI(districtName)
+      }
+
+      setCurrentPincode(null)
+    }
+  }, [pincodeDetailsData])
+
+  const [districtNameFromAPI, setDistrictNameFromAPI] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (districtNameFromAPI && state && cityOptions.length > 0) {
+      const districtOption = cityOptions.find(option =>
+        option.label.toLowerCase() === districtNameFromAPI.toLowerCase()
+      )
+
+      if (districtOption) {
+        setCity(districtOption.value)
+      }
+
+      setDistrictNameFromAPI(null)
+    }
+  }, [districtNameFromAPI, state, cityOptions])
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -167,37 +247,48 @@ const ProfileSetupScreen = () => {
           <Input
             onBlur={() => handleFieldBlur('firstName', firstName)}
             error={errors.firstName}
-            value={firstName} 
-            onChangeText={(value) => handleFieldChange('firstName', value, setFirstName)} 
-            placeholder={t('profile.enterFirstName')} 
+            value={firstName}
+            onChangeText={(value) => handleFieldChange('firstName', value, setFirstName)}
+            placeholder={t('profile.enterFirstName')}
             style={styles.input} />
 
           <Typography variant="textSm" style={styles.label}>{t('profile.lastName')}</Typography>
           <Input
             onBlur={() => handleFieldBlur('lastName', lastName)}
             error={errors.lastName}
-            value={lastName} 
-            onChangeText={(value) => handleFieldChange('lastName', value, setLastName)} 
-            placeholder={t('profile.enterLastName')} 
+            value={lastName}
+            onChangeText={(value) => handleFieldChange('lastName', value, setLastName)}
+            placeholder={t('profile.enterLastName')}
             style={styles.input} />
 
           <Typography variant="textSm" style={styles.label}>{t('profile.email')}</Typography>
           <Input
             onBlur={() => handleFieldBlur('email', email)}
             error={errors.email}
-            value={email} 
-            onChangeText={(value) => handleFieldChange('email', value, setEmail)} 
-            placeholder={t('profile.enterEmail')} 
+            value={email}
+            onChangeText={(value) => handleFieldChange('email', value, setEmail)}
+            placeholder={t('profile.enterEmail')}
             style={styles.input} />
 
           <Typography variant="textSm" style={styles.label}>{t('profile.address')}</Typography>
           <Input
             onBlur={() => handleFieldBlur('address', address)}
             error={errors.address}
-            value={address} 
-            onChangeText={(value) => handleFieldChange('address', value, setAddress)} 
-            placeholder={t('profile.enterAddress')} 
+            value={address}
+            onChangeText={(value) => handleFieldChange('address', value, setAddress)}
+            placeholder={t('profile.enterAddress')}
             style={styles.input} />
+
+          <Typography variant="textSm" style={styles.label}>{t('profile.pincode')}</Typography>
+          <Input
+            onBlur={() => handleFieldBlur('pincode', pincode)}
+            error={errors.pincode}
+            value={pincode}
+            onChangeText={(value) => handlePincodeChange(value)}
+            placeholder={t('profile.enterPincode')}
+            style={styles.input}
+            keyboardType="numeric"
+          />
 
           <Typography variant="textSm" style={styles.label}>{t('profile.state')}</Typography>
           <Input
@@ -221,17 +312,6 @@ const ProfileSetupScreen = () => {
             onSelect={(value) => handleFieldChange('city', value, setCity)}
             placeholder={t('profile.selectCity')}
             style={styles.input}
-          />
-
-          <Typography variant="textSm" style={styles.label}>{t('profile.pincode')}</Typography>
-          <Input
-            onBlur={() => handleFieldBlur('pincode', pincode)}
-            error={errors.pincode}
-            value={pincode} 
-            onChangeText={(value) => handleFieldChange('pincode', value, setPincode)} 
-            placeholder={t('profile.enterPincode')} 
-            style={styles.input}
-            keyboardType="numeric"
           />
 
           <Button

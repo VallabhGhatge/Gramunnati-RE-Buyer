@@ -4,6 +4,7 @@ import { persistReducer, persistStore, PURGE, FLUSH, REHYDRATE, PAUSE, PERSIST, 
 import { setupListeners } from '@reduxjs/toolkit/query';
 import authReducer from './slices/auth.slice';
 import commonSlice from './slices/common.slice';
+import cartReducer from './slices/cart.slice';
 import { authApi } from './apis/auth.api';
 
 // Enhanced Redux storage adapter for MMKV
@@ -44,7 +45,7 @@ const leadsPersistConfig = {
 const rootPersistConfig = {
   key: 'root',
   storage: reduxStorage,
-  blacklist: [authApi.reducerPath, 'common'], // Exclude API and common from root persist
+  blacklist: [authApi.reducerPath, 'common', 'cart'], // Exclude API, common, and cart from root persist
   version: 1, // Version helps with migrations
   migrate: (state: any) => {
     // Migration logic if needed
@@ -56,6 +57,7 @@ const rootPersistConfig = {
 const appReducer = combineReducers({
     auth: authReducer,
     common: commonSlice,
+    cart: cartReducer,
     [authApi.reducerPath]: authApi.reducer
 });
 

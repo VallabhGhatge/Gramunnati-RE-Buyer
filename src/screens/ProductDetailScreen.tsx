@@ -1,0 +1,683 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  View, 
+  Text, 
+  StyleSheet, 
+  ScrollView, 
+  TouchableOpacity, 
+  Image, 
+  Dimensions,
+  SafeAreaView
+} from 'react-native';
+import { SafeAreaView as SafeAreaViewProvider } from 'react-native-safe-area-context';
+import Typography from '../components/ui/Typography';
+import theme from '../theme';
+import BackIcon from '../assets/icons/BackIcon';
+import HeartIcon from '../assets/icons/HeartIcon';
+import BagIcon from '../assets/icons/BagIcon';
+import { useGetProductDetailQuery, useAddToCartMutation } from '../redux/apis/auth.api';
+import { useDispatch, useSelector } from 'react-redux';
+import { addCartItem } from '../redux/slices/cart.slice';
+import { RootState } from '../redux/store';
+import StatusModal from '../components/common/StatusModal';
+
+const { width } = Dimensions.get('window');
+
+const mockDescription= {
+  about:["Antracol Fungicide is formulated with Propineb.",
+    "Antracol technical name - Propineb 70% WP",
+    "It is recognized for its wide-ranging efficacy in combating diseases that affect crops such as rice, chilli, grapes, potatoes, and a variety of other vegetables and fruits.",
+    "Propineb is a polymeric zinc-containing dithiocarbamate. Due to the release of zinc, the application of Antracol results in greening effect on the crop.",
+    "Antracol Fungicide helps to improve the quality of produce."
+  ]
+}
+
+const ProductDetailScreen = ({ route, navigation }: any) => {
+  const { productId, variantId } = route.params;
+  const [selectedVariantId, setSelectedVariantId] = useState(variantId);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [quantity, setQuantity] = useState(1);
+  const dispatch = useDispatch();
+
+  const [statusVisible, setStatusVisible] = useState(false);
+  const [statusVariant, setStatusVariant] = useState<'success' | 'warning' | 'error'>('success');
+  const [statusTitle, setStatusTitle] = useState('');
+  const [statusDescription, setStatusDescription] = useState<string | undefined>(undefined);
+
+  const { data: productData, isLoading, refetch } = useGetProductDetailQuery({
+    productId,
+    variantId: selectedVariantId,
+  });
+
+  const [addToCart, { isLoading: isAddingToCart }] = useAddToCartMutation();
+  
+  // const totalItems = useSelector((state: RootState) => state.cart.totalItems);
+  const cartItems = useSelector((state: RootState) => state.cart.items);
+
+  const product = productData?.r?.data;
+  const images = product?.variantFiles || [];
+  const otherVariants = product?.product.variants || [];
+
+  const handleVariantChange = (newVariantId: number) => {
+    setSelectedVariantId(newVariantId);
+    setCurrentImageIndex(0);
+  };
+
+  const handleAddToCart = async () => {
+    try {
+      const result = await addToCart([{
+        variantId: selectedVariantId,
+        quantity: quantity
+      }]).unwrap();
+
+      if (result.s.s) {
+        // Add to local cart state
+        const cartItem = {
+          ...result.r.data[0],
+          productName: product?.product?.productName,
+          variantName: product?.variantName,
+          imageUrl: images[0]?.url
+        };
+        dispatch(addCartItem(cartItem));
+        // Show success modal
+        // setStatusVariant('success');
+        // setStatusTitle('Item added to cart successfully!');
+        // setStatusDescription(undefined);
+        // setStatusVisible(true);
+      }
+    } catch (error) {
+      console.error('Failed to add item to cart:', error);
+      setStatusVariant('error');
+      setStatusTitle('Failed to add item to cart');
+      setStatusDescription('Please try again.');
+      setStatusVisible(true);
+    }
+  };
+
+  const handleBuyNow = async () => {
+    await handleAddToCart();
+    // Navigate to checkout or cart screen
+    navigation.navigate('Bag');
+  };
+
+  const renderImageDots = () => (
+    <View style={styles.imageDotsContainer}>
+      {images.map((_, index) => (
+        <View
+          key={index}
+          style={[
+            styles.imageDot,
+            { backgroundColor: index === currentImageIndex ? theme.colors.primary[500] : theme.colors.gray[300] }
+          ]}
+        />
+      ))}
+    </View>
+  );
+
+  const renderVariantButtons = () => {
+    // Create array with current variant and other variants
+    // const allVariants = [
+    //   {
+    //     id: product?.id,
+    //     variantName: product?.variantName || 'Current',
+    //     price: product?.price
+    //   },
+    //   ...otherVariants.map((variant: any) => ({
+    //     id: variant.id,
+    //     variantName: variant.variantName,
+    //     price: variant?.price // Use current product price as fallback
+    //   }))
+    // ];
+
+    // console.log("OTHER", otherVariants, )
+    // console.log("ALL", allVariants)
+    const allVariants= otherVariants
+    return (
+      <View style={styles.variantSection}>
+        <Typography variant="textMd" style={styles.sectionTitle}>
+          Choose Variant
+        </Typography>
+        <View style={styles.variantButtonsContainer}>
+          {allVariants.map((variant: any) => (
+            <TouchableOpacity
+              key={variant.id}
+              style={[
+                styles.variantButton,
+                selectedVariantId === variant.id && styles.selectedVariantButton
+              ]}
+              onPress={() => handleVariantChange(variant.id)}
+            >
+              <Typography
+                variant="textSm"
+                style={[
+                  styles.variantButtonText,
+                  selectedVariantId === variant.id && styles.selectedVariantButtonText
+                ]}
+              >
+                ₹{variant.price || product?.price}
+              </Typography>
+              <Typography
+                variant="textXs"
+                style={[
+                  styles.variantButtonSubtext,
+                  selectedVariantId === variant.id && styles.selectedVariantButtonSubtext
+                ]}
+              >
+                {variant.variantName}
+              </Typography>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+    );
+  };
+
+  const renderQuantitySelector = () => (
+    <View style={styles.quantitySection}>
+      <Typography variant="textMd" style={styles.sectionTitle}>
+        Quantity
+      </Typography>
+      <View style={styles.quantityContainer}>
+        <TouchableOpacity 
+          style={styles.quantityButton}
+          onPress={() => setQuantity(Math.max(1, quantity - 1))}
+        >
+          <Typography variant="textLg" style={styles.quantityButtonText}>-</Typography>
+        </TouchableOpacity>
+        <View style={styles.quantityDisplay}>
+          <Typography variant="textMd" style={styles.quantityText}>{quantity}</Typography>
+        </View>
+        <TouchableOpacity 
+          style={styles.quantityButton}
+          onPress={() => setQuantity(quantity + 1)}
+        >
+          <Typography variant="textLg" style={styles.quantityButtonText}>+</Typography>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
+  const renderDescription = () => (
+    <View style={styles.descriptionSection}>
+      <Typography variant="textMd" style={styles.sectionTitle}>
+        Description
+      </Typography>
+      <Typography variant="textSm" style={styles.subsectionTitle}>
+        About Product
+      </Typography>
+      <View style={styles.bulletPointsContainer}>
+        {mockDescription.about.map((point: string, index: number) => (
+          <View key={index} style={styles.bulletPoint}>
+            <View style={styles.bulletDot} />
+            <Typography variant="textXs" style={styles.bulletText}>
+              {point.trim()}
+            </Typography>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+
+  if (isLoading) {
+    return (
+      <SafeAreaViewProvider style={styles.container} edges={['top']}>
+        <View style={styles.loadingContainer}>
+          <Typography variant="textLg">Loading...</Typography>
+        </View>
+      </SafeAreaViewProvider>
+    );
+  }
+
+  if (!product) {
+    return (
+      <SafeAreaViewProvider style={styles.container} edges={['top']}>
+        <View style={styles.errorContainer}>
+          <Typography variant="textLg">Product not found</Typography>
+        </View>
+      </SafeAreaViewProvider>
+    );
+  }
+
+  return (
+    <SafeAreaViewProvider style={styles.container} edges={['top']}>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <BackIcon />
+        </TouchableOpacity>
+        <View style={styles.headerRight}>
+          <TouchableOpacity style={styles.headerIcon}>
+            <HeartIcon />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.headerIcon} onPress={() => navigation.navigate('Bag')}>
+            <BagIcon />
+            {cartItems.length > 0 && (
+              <View style={styles.cartBadge}>
+                <Typography variant="textXs" style={styles.cartBadgeText}>
+                  {cartItems.length}
+                </Typography>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        {/* Product Image Section */}
+        <View style={styles.imageSection}>
+          <Image
+            source={{ uri: images[currentImageIndex]?.url }}
+            style={styles.productImage}
+            resizeMode="contain"
+          />
+          {renderImageDots()}
+          
+          {/* Image Action Buttons */}
+          <View style={styles.imageActions}>
+            <TouchableOpacity style={styles.imageActionButton}>
+              <HeartIcon />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.imageActionButton}>
+              {/* Share icon would go here */}
+            </TouchableOpacity>
+          </View>
+          
+          <TouchableOpacity style={styles.fullscreenButton}>
+            {/* Fullscreen icon would go here */}
+          </TouchableOpacity>
+        </View>
+
+        {/* Product Details */}
+        <View style={styles.productDetails}>
+          <Typography variant="textXl" style={styles.productName}>
+            {product.product?.productName}
+          </Typography>
+          
+          <Typography variant="textSm" style={styles.productSubtitle}>
+            {product.description}
+          </Typography>
+          
+          {/* <View style={styles.ratingContainer}>
+            <Typography variant="textSm" style={styles.rating}>
+              ⭐ 4.0/5 (45 reviews)
+            </Typography>
+          </View> */}
+          
+          <View style={styles.priceContainer}>
+            <Typography variant="textXl" style={styles.price}>
+              ₹{product.price}
+            </Typography>
+            <Typography variant="textSm" style={styles.priceLabel}>
+              Price
+            </Typography>
+          </View>
+        </View>
+
+        {/* Variant Selection */}
+        {renderVariantButtons()}
+
+        {/* Quantity Selection */}
+        {renderQuantitySelector()}
+
+        {/* Description */}
+        {renderDescription()}
+      </ScrollView>
+
+      {/* Bottom Action Buttons */}
+      <View style={styles.bottomButtonContainer}>
+        <TouchableOpacity 
+          style={[styles.addToCartButton, isAddingToCart && styles.disabledButton]} 
+          onPress={handleAddToCart}
+          disabled={isAddingToCart}
+        >
+          <Typography variant="textMd" style={styles.addToCartButtonText}>
+            {isAddingToCart ? 'Adding...' : 'Add to Cart'}
+          </Typography>
+        </TouchableOpacity>
+        <TouchableOpacity 
+          style={[styles.buyNowButton, isAddingToCart && styles.disabledButton]} 
+          onPress={handleBuyNow}
+          disabled={isAddingToCart}
+        >
+          <Typography variant="textMd" style={styles.buyNowButtonText}>
+            {isAddingToCart ? 'Adding...' : 'Buy Now'}
+          </Typography>
+        </TouchableOpacity>
+      </View>
+
+      <StatusModal 
+        visible={statusVisible}
+        variant={statusVariant}
+        title={statusTitle}
+        description={statusDescription}
+        primaryText={'Ok'}
+        onPrimary={() => setStatusVisible(false)}
+        onClose={() => setStatusVisible(false)}
+      />
+    </SafeAreaViewProvider>
+  );
+};
+
+export default ProductDetailScreen;
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.gray[50],
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: theme.colors.gray[50],
+  },
+  backButton: {
+    padding: 4,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  headerIcon: {
+    padding: 4,
+    position: 'relative',
+  },
+  cartBadge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    backgroundColor: theme.colors.error[500],
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'white',
+  },
+  cartBadgeText: {
+    color: 'white',
+    fontWeight: '600',
+    fontSize: 10,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 100, // Add padding to prevent content from being hidden behind buttons
+  },
+  imageSection: {
+    backgroundColor: theme.colors.gray[50],
+    alignItems: 'center',
+    paddingVertical: 20,
+    position: 'relative',
+  },
+  productImage: {
+    width: width * 0.6,
+    height: width * 0.6,
+    borderRadius: 12,
+  },
+  imageDotsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 16,
+    gap: 8,
+  },
+  imageDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  imageActions: {
+    position: 'absolute',
+    top: 20,
+    right: 20,
+    gap: 8,
+  },
+  imageActionButton: {
+    width: 32,
+    height: 32,
+    backgroundColor: theme.colors.gray[100],
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fullscreenButton: {
+    position: 'absolute',
+    bottom: 20,
+    right: 20,
+    width: 32,
+    height: 32,
+    backgroundColor: theme.colors.gray[100],
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  productDetails: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: 'white',
+  },
+  productName: {
+    fontWeight: '600',
+    marginBottom: 4,
+    color: theme.colors.gray[900],
+  },
+  productSubtitle: {
+    color: theme.colors.gray[500],
+    marginBottom: 12,
+    lineHeight: 20,
+    fontWeight:400
+  },
+  ratingContainer: {
+    marginBottom: 16,
+  },
+  rating: {
+    color: theme.colors.gray[600],
+  },
+  priceContainer: {
+    alignItems: 'flex-start',
+  },
+  price: {
+    fontWeight: '600',
+    color: theme.colors.gray[900],
+  },
+  priceLabel: {
+    color: theme.colors.gray[500],
+    marginTop: 2,
+    fontWeight: 400
+  },
+  variantSection: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: 'white',
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.gray[100],
+  },
+  sectionTitle: {
+    fontWeight: '600',
+    marginBottom: 12,
+    color: theme.colors.gray[900],
+  },
+  variantButtonsContainer: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  variantButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: theme.colors.gray[50],
+    borderWidth: 1.5,
+    borderColor: theme.colors.gray[200],
+    alignItems: 'center',
+    minWidth: 80,
+  },
+  selectedVariantButton: {
+    backgroundColor: theme.colors.gray[50],
+    borderColor: theme.colors.primary[600],
+  },
+  variantButtonText: {
+    fontWeight: '500',
+    color: theme.colors.primary[800],
+  },
+  selectedVariantButtonText: {
+    // color: 'white',
+  },
+  variantButtonSubtext: {
+    color: theme.colors.primary[800],
+    marginTop: 2,
+  },
+  selectedVariantButtonSubtext: {
+    // color: theme.colors.gray[200],
+  },
+  descriptionSection: {
+    paddingHorizontal: 16,
+    paddingVertical: 20,
+    backgroundColor: 'white',
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.gray[100],
+  },
+  subsectionTitle: {
+    fontWeight: '500',
+    marginBottom: 8,
+    color: theme.colors.gray[700],
+  },
+  bulletPointsContainer: {
+    gap: 6,
+  },
+  bulletPoint: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  bulletDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: theme.colors.gray[600],
+    marginTop: 6,
+  },
+  bulletText: {
+    flex: 1,
+    color: theme.colors.gray[500],
+    fontWeight:400
+  },
+  fab: {
+    position: 'absolute',
+    bottom: 20,
+    right: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: theme.colors.primary[600],
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
+    shadowColor: theme.colors.gray[900],
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+  },
+  fabText: {
+    color:'white',
+    fontWeight: '600',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  bottomButtonContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    paddingBottom: 34, // Extra padding for safe area
+    backgroundColor: theme.colors.gray[100],
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.gray[200],
+    gap: 12,
+  },
+  addToCartButton: {
+    flex: 1,
+    backgroundColor: 'white',
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: theme.colors.gray[200],
+  },
+  addToCartButtonText: {
+    color: theme.colors.primary[600],
+    fontWeight: '600',
+  },
+  buyNowButton: {
+    flex: 1,
+    backgroundColor: theme.colors.primary[600],
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buyNowButtonText: {
+    color: 'white',
+    fontWeight: '600',
+  },
+  quantitySection: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: 'white',
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.gray[100],
+  },
+  quantityContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  quantityButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 6,
+    backgroundColor: theme.colors.gray[100],
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: theme.colors.gray[200],
+  },
+  quantityButtonText: {
+    color: theme.colors.gray[700],
+    fontWeight: '600',
+  },
+  quantityDisplay: {
+    minWidth: 60,
+    height: 40,
+    backgroundColor: theme.colors.gray[50],
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: theme.colors.gray[200],
+  },
+  quantityText: {
+    color: theme.colors.gray[900],
+    fontWeight: '600',
+  },
+  disabledButton: {
+    opacity: 0.6,
+  },
+});

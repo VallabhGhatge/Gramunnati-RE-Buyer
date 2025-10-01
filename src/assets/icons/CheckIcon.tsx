@@ -1,18 +1,23 @@
 import React from 'react';
 import Svg, { Path } from 'react-native-svg';
 
-const CheckIcon: React.FC<any> = ({ height = 8.5, width = 12 }) => {
-    return (
-        <Svg width={width} height={height} viewBox="0 0 10 8" fill="none">
-            <Path 
-                d="M9 1L3.5 6.5L1 4" 
-                stroke="#073318"
-                strokeWidth={1.6666}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
-        </Svg>
-    );
+interface CheckIconProps {
+  color?: string;
+  size?: number;
+}
+
+const CheckIcon: React.FC<CheckIconProps> = ({ color = '#073318', size = 12 }) => {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 12 12" fill="none">
+      <Path
+        d="M10 3L4.5 8.5L2 6"
+        stroke={color}
+        strokeWidth={1.6666}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
 };
 
-export default CheckIcon;
+export default CheckIcon; 

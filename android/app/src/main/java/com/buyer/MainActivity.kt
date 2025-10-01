@@ -1,4 +1,4 @@
-package com.buyer
+package com.gramunnati.buyer
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate

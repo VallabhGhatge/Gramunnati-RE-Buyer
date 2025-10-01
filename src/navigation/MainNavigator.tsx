@@ -10,6 +10,16 @@ import BagScreen from '../screens/BagScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import ProfileSetupScreen from '../screens/ProfileSetupScreen';
 import CropTypeScreen from '../screens/auth/CropTypeScreen';
+import CropCareScreen from '../screens/CropCareScreen';
+import CropProtectionScreen from '../screens/CropProtectionScreen';
+import AgriAssistantScreen from '../screens/AgriAssistantScreen';
+import FertilizerCalculatorScreen from '../screens/FertilizerCalculatorScreen';
+import ProductListingsScreen from '../screens/ProductListingsScreen';
+import ProductDetailScreen from '../screens/ProductDetailScreen';
+import AddressSelectionScreen from '../screens/AddressSelectionScreen';
+import NewAddressScreen from '../screens/NewAddressScreen';
+import PaymentScreen from '../screens/PaymentScreen';
+import OrderDetailScreen from '../screens/OrderDetailScreen';
 import { useGetOnboardingStatusQuery } from '../redux/apis/auth.api';
 import HomeIcon from '../assets/icons/HomeIcon';
 import OrderIcon from '../assets/icons/OrderIcon';
@@ -18,6 +28,7 @@ import ProfileIcon from '../assets/icons/ProfileIcon';
 import Typography from '../components/ui/Typography';
 import theme from '../theme';
 import LinearGradient from 'react-native-linear-gradient';
+import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
 // If you haven't installed these, run: npm install react-native-vector-icons
 // import Ionicons from 'react-native-vector-icons/Ionicons';
 // import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -104,17 +115,100 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   );
 }
 
+function HomeStack() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="HomeMain" component={HomeScreen} />
+      <Stack.Screen name="CropCare" component={CropCareScreen} />
+      <Stack.Screen name="CropProtection" component={CropProtectionScreen} />
+      <Stack.Screen name="AgriAssistant" component={AgriAssistantScreen} />
+      <Stack.Screen name="FertilizerCalculator" component={FertilizerCalculatorScreen} />
+      <Stack.Screen name="ProductListings" component={ProductListingsScreen} />
+      <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
+    </Stack.Navigator>
+  );
+}
+
+function OrdersStack() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="OrdersMain" component={OrdersScreen} />
+      <Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
+    </Stack.Navigator>
+  );
+}
+
+function BagStack() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="BagMain" component={BagScreen} />
+      <Stack.Screen name="AddressSelectionScreen" component={AddressSelectionScreen} />
+      <Stack.Screen name="NewAddressScreen" component={NewAddressScreen} />
+      <Stack.Screen name="PaymentScreen" component={PaymentScreen} />
+    </Stack.Navigator>
+  );
+}
+
 function TabNavigator() {
   return (
     <Tab.Navigator
       initialRouteName="Home"
-      tabBar={props => <CustomTabBar {...props} />}
+      tabBar={(props) => {
+        const routeName = getFocusedRouteNameFromRoute(props.state.routes[props.state.index]) ?? "";
+        // Hide for ProductDetail, OrderDetail and checkout screens
+        if (routeName === "ProductDetail" || 
+            routeName === "OrderDetail" ||
+            routeName === "AddressSelectionScreen" || 
+            routeName === "NewAddressScreen" || 
+            routeName === "PaymentScreen") {
+          return null;
+        }
+        return <CustomTabBar {...props} />;
+      }}
       screenOptions={{ headerShown: false }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarLabel: 'Home' }} />
-      <Tab.Screen name="Orders" component={OrdersScreen} options={{ tabBarLabel: 'Orders' }} />
+      <Tab.Screen name="Home" component={HomeStack} options={({ route }) => {
+          const routeName = getFocusedRouteNameFromRoute(route) ?? 'HomeMain';
+
+          if (routeName === 'ProductDetail') {
+            return {
+              tabBarStyle: { display: 'none' }, // hide on ProductDetail
+            };
+          }
+
+          return {
+            tabBarLabel: 'Home',
+          };
+        }} />
+      <Tab.Screen name="Orders" component={OrdersStack} options={({ route }) => {
+          const routeName = getFocusedRouteNameFromRoute(route) ?? 'OrdersMain';
+
+          if (routeName === 'OrderDetail') {
+            return {
+              tabBarStyle: { display: 'none' }, // hide on OrderDetail
+            };
+          }
+
+          return {
+            tabBarLabel: 'Orders',
+          };
+        }} />
       <Tab.Screen name="Weather" component={WeatherScreen} options={{ tabBarLabel: 'Temp. Today' }} />
-      <Tab.Screen name="Bag" component={BagScreen} options={{ tabBarLabel: 'Bag' }} />
+      <Tab.Screen name="Bag" component={BagStack} options={({ route }) => {
+          const routeName = getFocusedRouteNameFromRoute(route) ?? 'BagMain';
+
+          if (routeName === 'AddressSelectionScreen' || 
+              routeName === 'NewAddressScreen' || 
+              routeName === 'PaymentScreen') {
+            return {
+              tabBarStyle: { display: 'none' }, // hide on checkout screens
+            };
+          }
+
+          return {
+            tabBarLabel: 'Bag',
+          };
+        }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: 'Profile' }} />
     </Tab.Navigator>
   );

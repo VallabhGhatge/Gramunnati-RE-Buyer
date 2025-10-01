@@ -110,6 +110,87 @@ interface CropListResponse extends BaseResponse {
   };
 }
 
+interface ProductVariant {
+  id: number;
+  productId: number;
+  name: string;
+  description: string;
+  price: number;
+  salePrice: number;
+  stock: number;
+  weight: number;
+  weightUnit: string;
+  images: string[];
+  isActive: boolean;
+  created_at: string;
+  updated_at: string;
+  variantFiles?:any
+}
+
+interface Product {
+  id: number;
+  productName: string;
+  description: string;
+  category: string;
+  subcategory: string;
+  brand: string;
+  images: string[];
+  isActive: boolean;
+  created_at: string;
+  updated_at: string;
+  variants: ProductVariant[];
+}
+
+interface ProductsResponse extends BaseResponse {
+  r: {
+    data: {
+      data: Product[];
+      pagination: {
+        currentPage: number;
+        totalPages: number;
+        totalItems: number;
+        itemsPerPage: number;
+      };
+    };
+  };
+}
+
+interface ProductDetailVariant {
+  id: number;
+  variantName: string;
+  description: string;
+  stock: number;
+  tags: string[];
+  productId: number;
+  createdAt: string;
+  updatedAt: string;
+  isActive: boolean;
+  status: string;
+  price: number;
+  product: {
+    id: number;
+    productName: string;
+    category: string;
+    variants:Array<any>
+  };
+  otherVariants?: Array<{
+    id: number;
+    variantName: string;
+  }>;
+  variantFiles: Array<{
+    id: number;
+    url: string;
+    variantId: number;
+    uploadedAt: string;
+  }>;
+}
+
+interface ProductDetailResponse extends BaseResponse {
+  r: {
+    data: ProductDetailVariant;
+  };
+}
+
 interface SaveCropsRequest {
   md: {
     trackingId: string;
@@ -143,6 +224,232 @@ interface GuestLoginResponse extends BaseResponse {
   };
 }
 
+// Cart related interfaces
+interface CartItem {
+  id: number;
+  userId: number;
+  variantId: number;
+  quantity: number;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string | null;
+}
+
+interface AddToCartRequest {
+  md: RequestMetadata;
+  r: {
+    items: Array<{
+      variantId: number;
+      quantity: number;
+    }>;
+  };
+}
+
+interface AddToCartResponse extends BaseResponse {
+  r: {
+    data: CartItem[];
+  };
+}
+
+// Cart summary response from backend
+interface CartSummaryVariantFile { id: number; url: string }
+interface CartSummaryVariant {
+  id: number;
+  name: string;
+  description: string;
+  price: number;
+  stock: number;
+  files: CartSummaryVariantFile[];
+}
+interface CartSummaryProduct { id: number; name: string; files: CartSummaryVariantFile[] }
+interface CartSummaryItem {
+  cartItemId: number;
+  quantity: number;
+  subtotal: number;
+  variant: CartSummaryVariant;
+  product: CartSummaryProduct;
+}
+interface CartSummaryData {
+  totalQuantity: number;
+  subTotal: number;
+  vatPercent: number;
+  vatAmount: number;
+  shippingFee: number;
+  total: number;
+  items: CartSummaryItem[];
+}
+
+interface GetCartResponse extends BaseResponse {
+  r: {
+    data: CartSummaryData;
+  };
+}
+
+interface UpdateCartItemRequest {
+  md: RequestMetadata;
+  r: {
+    quantity: number;
+  };
+}
+
+interface UpdateCartItemResponse extends BaseResponse {
+  r: {
+    data: CartItem;
+  };
+}
+
+interface RemoveCartItemResponse extends BaseResponse {
+  r: {
+    data: CartItem;
+  };
+}
+
+// Address related interfaces
+interface Address {
+  id: number;
+  userId: number;
+  nickname: string;
+  fullAddress: string;
+  latitude: number | null;
+  longitude: number | null;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface GetAddressesResponse extends BaseResponse {
+  r: {
+    data: Address[];
+  };
+}
+
+interface AddAddressRequest {
+  md: RequestMetadata;
+  r: {
+    nickname: string;
+    fullAddress: string;
+    isDefault: boolean;
+  };
+}
+
+interface AddAddressResponse extends BaseResponse {
+  r: {
+    data: Address;
+  };
+}
+
+interface PlaceOrderRequest {
+  md: RequestMetadata;
+  r: {
+    addressId: number;
+    paymentMethod: string;
+    shippingFee: number;
+  };
+}
+
+interface PlaceOrderResponse extends BaseResponse {
+  r: {
+    data: Array<{
+      id: number;
+      orderNumber: string;
+      buyerId: number;
+      sellerId: number;
+      addressId: number;
+      status: string;
+      paymentStatus: string;
+      paymentMethod: string;
+      totalAmount: number;
+      createdAt: string;
+      updatedAt: string;
+      createdBy: string | null;
+    }>;
+  };
+}
+
+// Order related interfaces
+interface OrderItem {
+  variantId: number;
+  itemName: string;
+  quantity: number;
+  file: {
+    id: number;
+    url: string;
+    variantId: number;
+    uploadedAt: string;
+  };
+}
+
+interface Order {
+  orderId: number;
+  orderNumber: string;
+  status: string;
+  placedAt: string;
+  totalAmount: number;
+  items: OrderItem[];
+}
+
+interface OrdersListResponse extends BaseResponse {
+  r: {
+    data: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+      data: Order[];
+    };
+  };
+}
+
+interface OrderDetailItem {
+  file: string;
+  name: string;
+  description: string;
+  quantity: number;
+  orderId: number;
+  placedDate: string;
+  itemTotalPrice: number;
+}
+
+interface OrderStatusHistory {
+  status: string;
+  updatedAt: string;
+}
+
+interface ShippingDetails {
+  recipientName: string;
+  addressLine1: string;
+  addressLine2: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
+  phone: string;
+}
+
+interface PriceDetails {
+  total: number;
+}
+
+interface PaymentDetails {
+  paidBy: string;
+  paymentDate: string;
+  totalAmount: number;
+}
+
+interface OrderDetailResponse extends BaseResponse {
+  r: {
+    data: {
+      orderId: number;
+      orderNumber: string;
+      placedDate: string;
+      items: OrderDetailItem[];
+      orderStatusHistory: OrderStatusHistory[];
+      shippingDetails: ShippingDetails;
+      priceDetails: PriceDetails;
+      paymentDetails: PaymentDetails;
+    };
+  };
+}
+
 // Helper to generate tracking ID
 const generateTrackingId = () => {
   const timestamp = Date.now();
@@ -161,7 +468,7 @@ const getBaseRequest = () => ({
 export const authApi = createApi({
   reducerPath: 'authApi',
   baseQuery: fetchBaseQuery({
-    baseUrl: 'http://ec2-3-111-52-145.ap-south-1.compute.amazonaws.com:3000',
+    baseUrl: 'http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000',
     prepareHeaders: (headers) => {
       const token = storage.getString('accessToken');
       if (token) {
@@ -251,7 +558,7 @@ export const authApi = createApi({
           const { data } = await queryFulfilled;
           console.log('✅ Onboarding Status Response:', JSON.stringify(data, null, 2));
           if (data.s.s) {
-            storage.set('isOnboardingComplete', data.r.data.onboarding_completed);
+            storage.set('isOnboardingComplete', data.r.data.onboarding_completed.toString());
             console.log('📝 Onboarding status stored successfully');
           }
         } catch (error) {
@@ -366,6 +673,294 @@ export const authApi = createApi({
         }
       },
     }),
+
+    checkPincodeServiceability: builder.query<{ r: { data: boolean }, s: { s: boolean, m: string, c: number } }, string>({
+      query: (pincode) => {
+        console.log('🔵 Check Pincode Serviceability Request:', pincode);
+        return {
+          url: `http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000/pincodes/${pincode}/check`,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Check Pincode Serviceability Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Check Pincode Serviceability Error:', error);
+        }
+      },
+    }),
+
+    getPincodeDetails: builder.query<{ r: { data: { state: string, district: string, pincode: string } }, s: { s: boolean, m: string, c: number } }, string>({
+      query: (pincode) => {
+        console.log('🔵 Get Pincode Details Request:', pincode);
+        return {
+          url: `http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000/pincodes/${pincode}/validate`,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Pincode Details Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Pincode Details Error:', error);
+        }
+      },
+    }),
+
+    getProducts: builder.query<ProductsResponse, { page: number; limit: number; category?: string; cropType?: string; productCategory?: string }>({
+      query: ({ page, limit, category, cropType, productCategory }) => {
+        let url = `/buyer/product-management/approved?page=${page}&limit=${limit}`;
+        
+        if (category && category !== 'All' && category !== 'All Categories') {
+          url += `&category=${encodeURIComponent(category)}`;
+        }
+        
+        if (cropType && cropType !== 'All Crops') {
+          url += `&cropType=${encodeURIComponent(cropType)}`;
+        }
+        
+        if (productCategory && productCategory !== 'All') {
+          url += `&productCategory=${encodeURIComponent(productCategory)}`;
+        }
+        
+        console.log('🔵 Get Products Request:', url);
+        return {
+          url,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Products Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Products Error:', error);
+        }
+      },
+    }),
+
+    getProductDetail: builder.query<ProductDetailResponse, { productId: number; variantId: number }>({
+      query: ({ productId, variantId }) => {
+        const url = `http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000/buyer/product-management/${productId}/variant/${variantId}`;
+        console.log('🔵 Get Product Detail Request:', url);
+        return {
+          url,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Product Detail Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Product Detail Error:', error);
+        }
+      },
+    }),
+
+    // Cart API endpoints
+    addToCart: builder.mutation<AddToCartResponse, Array<{ variantId: number; quantity: number }>>({
+      query: (items) => {
+        const request: AddToCartRequest = {
+          ...getBaseRequest(),
+          r: {
+            items,
+          },
+        };
+        console.log('🔵 Add to Cart Request:', JSON.stringify(request, null, 2));
+        return {
+          url: '/buyer/my-bag/add',
+          method: 'POST',
+          body: request,
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Add to Cart Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Add to Cart Error:', error);
+        }
+      },
+    }),
+
+    getCart: builder.query<GetCartResponse, void>({
+      query: () => ({
+        url: 'http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000/buyer/my-bag/cart-summary',
+        method: 'GET',
+      }),
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Cart Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Cart Error:', error);
+        }
+      },
+    }),
+
+    updateCartItem: builder.mutation<UpdateCartItemResponse, { cartItemId: number; quantity: number }>({
+      query: ({ cartItemId, quantity }) => {
+        const request: UpdateCartItemRequest = {
+          ...getBaseRequest(),
+          r: {
+            quantity,
+          },
+        };
+        console.log('🔵 Update Cart Item Request:', JSON.stringify(request, null, 2));
+        console.log("cartItemId",cartItemId)
+        return {
+          url: `/buyer/my-bag/update/${cartItemId}`,
+          method: 'PATCH',
+          body: request,
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Update Cart Item Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Update Cart Item Error:', error);
+        }
+      },
+    }),
+
+    removeFromCart: builder.mutation<RemoveCartItemResponse, number>({
+      query: (cartItemId) => {
+        console.log('🔵 Remove from Cart Request:', cartItemId);
+        return {
+          url: `/buyer/my-bag/remove/${cartItemId}`,
+          method: 'DELETE',
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Remove from Cart Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Remove from Cart Error:', error);
+        }
+      },
+    }),
+
+    // Address API endpoints
+    getAddresses: builder.query<GetAddressesResponse, void>({
+      query: () => ({
+        url: '/buyer/address/list',
+        method: 'GET',
+      }),
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Addresses Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Addresses Error:', error);
+        }
+      },
+    }),
+
+    addAddress: builder.mutation<AddAddressResponse, Omit<AddAddressRequest['r'], 'md'>>({
+      query: (addressData) => {
+        const request: AddAddressRequest = {
+          ...getBaseRequest(),
+          r: addressData,
+        };
+        console.log('🔵 Add Address Request:', JSON.stringify(request, null, 2));
+        return {
+          url: '/buyer/address/add',
+          method: 'POST',
+          body: request,
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Add Address Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Add Address Error:', error);
+        }
+      },
+    }),
+
+    placeOrder: builder.mutation<PlaceOrderResponse, Omit<PlaceOrderRequest['r'], 'md'>>({
+      query: (orderData) => {
+        const request: PlaceOrderRequest = {
+          ...getBaseRequest(),
+          r: orderData,
+        };
+        console.log('🔵 Place Order Request:', JSON.stringify(request, null, 2));
+        return {
+          url: '/buyer/orders/place',
+          method: 'POST',
+          body: request,
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Place Order Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Place Order Error:', error);
+        }
+      },
+    }),
+
+    // Orders API endpoints
+    getOrders: builder.query<OrdersListResponse, { page: number; limit: number; statusFilter?: string }>({
+      query: ({ page, limit, statusFilter }) => {
+        let url = `/buyer/orders/list?page=${page}&limit=${limit}`;
+        if (statusFilter && statusFilter !== 'all') {
+          url += `&statusFilter=${statusFilter}`;
+        }
+        console.log('🔵 Get Orders Request:', url);
+        return {
+          url,
+          method: 'GET',
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Orders Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Orders Error:', error);
+        }
+      },
+    }),
+
+    getOrderDetail: builder.query<OrderDetailResponse, number>({
+      query: (orderId) => {
+        const url = `/buyer/orders/order/${orderId}`;
+        console.log('🔵 Get Order Detail Request:', url);
+        return {
+          url,
+          method: 'GET',
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Order Detail Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Order Detail Error:', error);
+        }
+      },
+    }),
   }),
 });
 
@@ -379,5 +974,24 @@ export const {
   useGetCropsQuery,
   useLazyGetCropsQuery,
   useSaveCropsMutation,
-  useGuestLoginMutation
+  useGuestLoginMutation,
+  useCheckPincodeServiceabilityQuery,
+  useGetPincodeDetailsQuery,
+  useGetProductsQuery,
+  useLazyGetProductsQuery,
+  useGetProductDetailQuery,
+  useLazyGetProductDetailQuery,
+  useAddToCartMutation,
+  useGetCartQuery,
+  useLazyGetCartQuery,
+  useUpdateCartItemMutation,
+  useRemoveFromCartMutation,
+  useGetAddressesQuery,
+  useLazyGetAddressesQuery,
+  useAddAddressMutation,
+  usePlaceOrderMutation,
+  useGetOrdersQuery,
+  useLazyGetOrdersQuery,
+  useGetOrderDetailQuery,
+  useLazyGetOrderDetailQuery
 } = authApi;

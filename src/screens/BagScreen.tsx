@@ -1,10 +1,471 @@
-import React from 'react';
-import { View, Text } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { 
+  View, 
+  Text, 
+  StyleSheet, 
+  ScrollView, 
+  TouchableOpacity, 
+  Image, 
+  SafeAreaView,
+  Alert,
+  RefreshControl
+} from 'react-native';
+import { SafeAreaView as SafeAreaViewProvider } from 'react-native-safe-area-context';
+import { useDispatch, useSelector } from 'react-redux';
+import Typography from '../components/ui/Typography';
+import theme from '../theme';
+import BackIcon from '../assets/icons/BackIcon';
+import CartIcon from '../assets/icons/CartIcon';
+import { 
+  useGetCartQuery, 
+  useUpdateCartItemMutation, 
+  useRemoveFromCartMutation 
+} from '../redux/apis/auth.api';
+import { 
+  setCartItems, 
+  setCartSummary,
+  updateCartItemQuantity, 
+  removeCartItem 
+} from '../redux/slices/cart.slice';
+import { RootState } from '../redux/store';
+import Button from '../components/ui/Button';
+import { Trash2Icon } from 'lucide-nativewind';
+import StatusModal from '../components/common/StatusModal';
 
-const BagScreen = () => (
-  <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-    <Text>Bag Screen</Text>
-  </View>
-);
+const BagScreen = ({ navigation }: any) => {
+  const dispatch = useDispatch();
+  const [refreshing, setRefreshing] = useState(false);
+  const [statusVisible, setStatusVisible] = useState(false);
+  const [statusVariant, setStatusVariant] = useState<'success' | 'warning' | 'error'>('success');
+  const [statusTitle, setStatusTitle] = useState('');
+  const [statusDescription, setStatusDescription] = useState<string | undefined>(undefined);
+  
+  const { data: cartData, isLoading, refetch } = useGetCartQuery();
+  const [updateCartItem, { isLoading: isUpdating }] = useUpdateCartItemMutation();
+  const [removeFromCart, { isLoading: isRemoving }] = useRemoveFromCartMutation();
+  
+  const cartItems = useSelector((state: RootState) => state.cart.items);
+  const totalItems = useSelector((state: RootState) => state.cart.totalItems);
+  const totalPrice = useSelector((state: RootState) => state.cart.totalPrice);
+  const subTotal = useSelector((state: RootState) => state.cart.subTotal);
+  const vatAmount = useSelector((state: RootState) => state.cart.vatAmount);
+  const shippingFee = useSelector((state: RootState) => state.cart.shippingFee);
+  const total = useSelector((state: RootState) => state.cart.total);
 
-export default BagScreen; 
+  useEffect(() => {
+    if (cartData?.r?.data?.items) {
+      const transformedItems = cartData.r.data.items.map((item: any) => ({
+        id: item.cartItemId,
+        userId: 0,
+        variantId: item.variant?.id,
+        quantity: item.quantity,
+        createdAt: '',
+        updatedAt: '',
+        createdBy: null,
+        productName: item.product?.name,
+        variantName: item.variant?.name,
+        price: item.variant?.price,
+        imageUrl: item.variant?.files?.[0]?.url || item.product?.files?.[0]?.url || 'https://via.placeholder.com/100'
+      }));
+      dispatch(setCartItems(transformedItems));
+      
+      // Set cart summary from API
+      dispatch(setCartSummary({
+        totalQuantity: cartData.r.data.totalQuantity,
+        subTotal: cartData.r.data.subTotal,
+        vatAmount: cartData.r.data.vatAmount,
+        shippingFee: cartData.r.data.shippingFee,
+        total: cartData.r.data.total
+      }));
+    }
+  }, [cartData, dispatch]);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const handleQuantityChange = async (variantId: number, newQuantity: number) => {
+    // Find the cart item by variantId to get the server cartItemId
+    const cartItem = cartItems.find(item => item.variantId === variantId);
+    if (!cartItem) {
+      console.error('Cart item not found for variantId:', variantId);
+      return;
+    }
+
+    if (newQuantity <= 0) {
+      handleRemoveItem(variantId,cartItem.id);
+      return;
+    }
+
+    try {
+      const result = await updateCartItem({
+        cartItemId: variantId,
+        quantity: newQuantity
+      }).unwrap();
+
+      if (result.s.s) {
+        // Ensure summary reflects backend calculations
+        await refetch();
+      }
+    } catch (error) {
+      console.error('Failed to update cart item:', error);
+      setStatusVariant('error');
+      setStatusTitle('Failed to update item');
+      setStatusDescription('Please try again.');
+      setStatusVisible(true);
+    }
+  };
+
+  const handleRemoveItem = async (variantId: number, cartItemId:any) => {
+    const result = await removeFromCart(
+        variantId
+      ).unwrap();
+    dispatch(removeCartItem(cartItemId));
+    await refetch();
+  };
+
+  const renderCartItem = (item: any) => (
+    <View key={item.id} style={styles.cartItem}>
+      <Image source={{ uri: item.imageUrl }} style={styles.productImage} />
+      <View style={styles.itemDetails}>
+        <Typography variant="textMd" style={styles.productName}>
+          {item.productName}
+        </Typography>
+        <Typography variant="textSm" style={styles.variantName}>
+          {item.variantName}
+        </Typography>
+        <Typography variant="textMd" style={styles.price}>
+          ₹{item.price}
+        </Typography>
+      </View>
+      <View style={{gap:12}}>
+        <TouchableOpacity
+          style={styles.removeButton}
+          onPress={() => handleRemoveItem(item.variantId, item.id)}
+          disabled={isRemoving}
+        >
+          <Trash2Icon color={'red'} size={18}/>
+        </TouchableOpacity>
+      <View style={styles.quantityControls}>
+        <TouchableOpacity 
+          style={styles.quantityButton}
+          onPress={() => handleQuantityChange(item.variantId, item.quantity - 1)}
+          disabled={isUpdating}
+        >
+          <Typography variant="textLg" style={styles.quantityButtonText}>-</Typography>
+        </TouchableOpacity>
+        <View style={styles.quantityDisplay}>
+          <Typography variant="textMd" style={styles.quantityText}>
+            {item.quantity}
+          </Typography>
+        </View>
+        <TouchableOpacity 
+          style={styles.quantityButton}
+          onPress={() => handleQuantityChange(item.variantId, item.quantity + 1)}
+          disabled={isUpdating}
+        >
+          <Typography variant="textLg" style={styles.quantityButtonText}>+</Typography>
+        </TouchableOpacity>
+      </View>
+      </View>
+    </View>
+  );
+
+  const renderEmptyCart = () => (
+    <View style={styles.emptyCartContainer}>
+      <View style={styles.emptyIcon}>
+        <CartIcon width={58} height={52} />
+      </View>
+      <Typography variant="textXl" style={styles.emptyCartTitle}>
+        Your cart is empty
+      </Typography>
+      <Typography variant="textSm" style={styles.emptyCartSubtitle}>
+        Add some products to get started
+      </Typography>
+      <Button
+        variant='outline'
+        title='Shop Now'
+        onPress={() => navigation.navigate('Home')}
+      >
+      </Button>
+    </View>
+  );
+
+  if (isLoading) {
+    return (
+      <SafeAreaViewProvider style={styles.container} edges={['top']}>
+        <View style={styles.loadingContainer}>
+          <Typography variant="textLg">Loading cart...</Typography>
+        </View>
+      </SafeAreaViewProvider>
+    );
+  }
+
+  return (
+    <SafeAreaViewProvider style={styles.container} edges={['top']}>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <BackIcon />
+        </TouchableOpacity>
+        <Typography variant="displayXs" style={styles.headerTitle}>
+          My Bag
+        </Typography>
+        <View style={styles.headerRight} />
+      </View>
+
+      {cartItems.length === 0 ? (
+        renderEmptyCart()
+      ) : (
+        <>
+          <ScrollView 
+            style={styles.scrollView}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+            }
+          >
+            <View style={styles.cartItemsContainer}>
+              {cartItems.map(renderCartItem)}
+            </View>
+          </ScrollView>
+
+          {/* Cart Summary */}
+          <View style={styles.cartSummary}>
+            <Typography variant="textSm" style={{ fontWeight: '600', marginBottom: 16 }}>Order Summary</Typography>
+            <View style={styles.summaryRow}>
+              <Typography variant="textMd" style={styles.summaryLabel}>Quantity</Typography>
+              <Typography variant="textMd" style={styles.totalPrice}>{totalItems} Items</Typography>
+            </View>
+            <View style={styles.summaryRow}>
+              <Typography variant="textMd" style={styles.summaryLabel}>Sub-total</Typography>
+              <Typography variant="textMd" style={styles.totalPrice}>₹ {subTotal.toLocaleString()}</Typography>
+            </View>
+            <View style={styles.summaryRow}>
+              <Typography variant="textMd" style={styles.summaryLabel}>VAT (%)</Typography>
+              <Typography variant="textMd" style={styles.totalPrice}>₹ {vatAmount.toLocaleString()}</Typography>
+            </View>
+            <View style={[styles.summaryRow, { marginBottom: 20 }]}>
+              <Typography variant="textMd" style={styles.summaryLabel}>Shipping fee</Typography>
+              <Typography variant="textMd" style={styles.totalPrice}>₹ {shippingFee.toLocaleString()}</Typography>
+            </View>
+            <View style={[styles.summaryRow, { marginBottom: 16 }]}>
+              <Typography variant="textMd" style={{ fontWeight: '600' }}>Total</Typography>
+              <Typography variant="textLg" style={{ fontWeight: '700' }}>₹ {total.toLocaleString()}</Typography>
+            </View>
+            <TouchableOpacity 
+              style={styles.checkoutButton}
+              onPress={() => navigation.navigate('AddressSelectionScreen', {
+                cartSummary: {
+                  subTotal,
+                  vatAmount,
+                  shippingFee,
+                  total,
+                  totalItems
+                }
+              })}
+            >
+              <Typography variant="textMd" style={styles.checkoutButtonText}>
+                Proceed to Checkout
+              </Typography>
+            </TouchableOpacity>
+          </View>
+        </>
+      )}
+      <StatusModal 
+        visible={statusVisible}
+        variant={statusVariant}
+        title={statusTitle}
+        description={statusDescription}
+        primaryText={'Finish'}
+        onPrimary={() => setStatusVisible(false)}
+        onClose={() => setStatusVisible(false)}
+      />
+    </SafeAreaViewProvider>
+  );
+};
+
+export default BagScreen;
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.gray[50],
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: theme.colors.gray[50],
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.gray[200],
+  },
+  backButton: {
+    padding: 4,
+    marginRight:12
+  },
+  headerTitle: {
+    fontWeight: '700',
+    color: theme.colors.gray[900],
+  },
+  headerRight: {
+    width: 32,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  cartItemsContainer: {
+    padding: 16,
+  },
+  cartItem: {
+    flexDirection: 'row',
+    backgroundColor: 'white',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    alignItems: 'center',
+    shadowColor: theme.colors.gray[900],
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  productImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 8,
+    backgroundColor: theme.colors.gray[100],
+  },
+  itemDetails: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  productName: {
+    fontWeight: '600',
+    color: theme.colors.gray[900],
+    marginBottom: 4,
+  },
+  variantName: {
+    color: theme.colors.gray[500],
+    marginBottom: 8,
+    fontWeight:400
+  },
+  price: {
+    fontWeight: '600',
+    color: theme.colors.primary[600],
+  },
+  quantityControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  quantityButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 6,
+    backgroundColor: theme.colors.gray[100],
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: theme.colors.gray[200],
+  },
+  quantityButtonText: {
+    color: theme.colors.gray[700],
+    fontWeight: '600',
+  },
+  quantityDisplay: {
+    minWidth: 40,
+    height: 32,
+    backgroundColor: theme.colors.gray[50],
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: 8,
+    borderWidth: 1,
+    borderColor: theme.colors.gray[200],
+  },
+  quantityText: {
+    color: theme.colors.gray[900],
+    fontWeight: '600',
+  },
+  removeButton: {
+    alignItems:'flex-end'
+  },
+  removeButtonText: {
+    color: theme.colors.error[600],
+    fontWeight: '500',
+  },
+  emptyCartContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 32,
+  },
+  emptyIcon: {
+    marginBottom: 16,
+  },
+  emptyCartTitle: {
+    fontWeight: '600',
+    color: theme.colors.gray[900],
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  emptyCartSubtitle: {
+    color: theme.colors.gray[500],
+    marginBottom: 24,
+    textAlign: 'center',
+  },
+  shopNowButton: {
+    backgroundColor: theme.colors.primary[600],
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+  },
+  shopNowButtonText: {
+    color: 'white',
+    fontWeight: '600',
+  },
+  cartSummary: {
+    backgroundColor: 'white',
+    padding: 16,
+    paddingBottom:16,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.gray[200],
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+    paddingLeft:4
+  },
+  summaryLabel: {
+    color: theme.colors.gray[500],
+    fontWeight:'500'
+  },
+  totalPrice: {
+    fontWeight: '600',
+    color: theme.colors.gray[900],
+  },
+  checkoutButton: {
+    backgroundColor: theme.colors.primary[600],
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginBottom:22
+  },
+  checkoutButtonText: {
+    color: 'white',
+    fontWeight: '600',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+}); 

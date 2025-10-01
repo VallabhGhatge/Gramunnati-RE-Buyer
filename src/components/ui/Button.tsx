@@ -6,8 +6,8 @@ type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost';
 
 type ButtonProps = {
   title: string;
-  onPress: () => void;
-  style?: ViewStyle;
+  onPress:  any ;
+  style?: any;
   textStyle?: TextStyle;
   disabled?: boolean;
   variant?: ButtonVariant;

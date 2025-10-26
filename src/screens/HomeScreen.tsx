@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableWithoutFeedback, Keyboard, StyleSheet, ScrollView, Dimensions, TouchableOpacity, Image, FlatList, ImageSourcePropType } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import Logo1 from '../assets/icons/Logo1';
 import theme from '../theme';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -46,6 +47,7 @@ const posters = [
 ];
 
 const HomeScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const [searchValue, setSearchValue] = React.useState('');
   const [activeIndex, setActiveIndex] = React.useState(0);
@@ -127,12 +129,12 @@ const HomeScreen = () => {
             </View>
             <View style={{ paddingVertical: 4, gap: 12, paddingHorizontal: 14, }}>
               <Typography variant='textLg' style={styles.title}>
-                👋🏼 Welcome back
+                👋🏼 {t('home.welcomeBack')}
               </Typography>
               <Input
                 value={searchValue}
                 onChangeText={setSearchValue}
-                placeholder='Search for fertilizers, composts, etc'
+                placeholder={t('products.searchPlaceholder')}
                 startIcon={<SearchIcon />}
               />
             </View>
@@ -157,7 +159,7 @@ const HomeScreen = () => {
 
             <View style={styles.cropToolsContainer}>
               <Typography variant="textSm" style={styles.sectionTitle}>
-                Crop Tools
+                {t('home.cropTools')}
               </Typography>
               <View style={styles.cropToolsGrid}>
                 <TouchableOpacity
@@ -169,7 +171,7 @@ const HomeScreen = () => {
                     <CropCareIcon width={28} height={28} />
                   </View>
                   <Typography variant="textSm" style={styles.cropToolLabel}>
-                    Crop{'\n'}Care
+                    {t('home.cropCare')}
                   </Typography>
                 </TouchableOpacity>
 
@@ -182,7 +184,7 @@ const HomeScreen = () => {
                     <CropProtectionIcon width={28} height={24} />
                   </View>
                   <Typography variant="textSm" style={styles.cropToolLabel}>
-                    Crop{'\n'}Protection
+                    {t('home.cropProtection')}
                   </Typography>
                 </TouchableOpacity>
 
@@ -195,7 +197,7 @@ const HomeScreen = () => {
                     <AgriAssistantIcon width={23} height={27} />
                   </View>
                   <Typography variant="textSm" style={styles.cropToolLabel}>
-                    Agri{'\n'}Assistant
+                    {t('home.agriAssistant')}
                   </Typography>
                 </TouchableOpacity>
 
@@ -208,7 +210,7 @@ const HomeScreen = () => {
                     <FertilizerCalculatorIcon width={22} height={20} />
                   </View>
                   <Typography variant="textSm" style={styles.cropToolLabel}>
-                    Fertilizer{'\n'}Calculator
+                    {t('home.fertilizerCalculator')}
                   </Typography>
                 </TouchableOpacity>
               </View>
@@ -218,13 +220,13 @@ const HomeScreen = () => {
             <View style={styles.shopSection}>
               <View style={styles.sectionHeader}>
                 <Typography variant="textSm" style={styles.sectionTitle}>
-                  Shop by Crop Type
+                  {t('home.shopByCropType')}
                 </Typography>
                 <TouchableOpacity
                   onPress={() => (navigation as any).navigate('ProductListings', { category: 'All Crops' })}
                 >
                   <Typography variant="textSm" style={styles.viewAllText}>
-                    View All
+                    {t('home.viewAll')}
                   </Typography>
                 </TouchableOpacity>
               </View>
@@ -270,13 +272,13 @@ const HomeScreen = () => {
             <View style={[styles.shopSection, { paddingVertical: 14 }]}>
               <View style={styles.sectionHeader}>
                 <Typography variant="textSm" style={styles.sectionTitle}>
-                  Shop by Category
+                  {t('home.shopByCategory')}
                 </Typography>
                 <TouchableOpacity
                   onPress={() => (navigation as any).navigate('ProductListings', { category: 'All Categories' })}
                 >
                   <Typography variant="textSm" style={styles.viewAllText}>
-                    View All
+                    {t('home.viewAll')}
                   </Typography>
                 </TouchableOpacity>
               </View>
@@ -286,10 +288,10 @@ const HomeScreen = () => {
                 contentContainerStyle={styles.categoriesContainer}
               >
                 {[
-                  { name: 'All', apiValue: 'All' },
-                  { name: 'Seeds', apiValue: 'SEEDS' },
-                  { name: 'Fertilizers', apiValue: 'FERTILIZERS' },
-                  { name: 'Pesticides', apiValue: 'PESTICIDES' },
+                  { name: t('products.all'), apiValue: 'All' },
+                  { name: t('home.seeds'), apiValue: 'SEEDS' },
+                  { name: t('home.fertilizers'), apiValue: 'FERTILIZERS' },
+                  { name: t('home.pesticides'), apiValue: 'PESTICIDES' },
                 ].map((category) => (
                   <TouchableOpacity
                     key={category.name}

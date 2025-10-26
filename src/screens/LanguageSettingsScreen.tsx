@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
-import { storage } from '../hooks/useMMKVStorage';
+import { useTranslation } from 'react-i18next';
+import { useLanguage } from '../context/LanguageContext';
 import LanguageRadioButton from '../components/common/LanguageRadioButton';
 import Typography from '../components/ui/Typography';
 import Button from '../components/ui/Button';
@@ -9,7 +10,6 @@ import BackIcon from '../assets/icons/BackIcon';
 import HeartIcon from '../assets/icons/HeartIcon';
 import WalletIcon from '../assets/icons/WalletIcon';
 import { NavigationService } from '../utils/NavigationService';
-import { changeLanguage } from '../i18n';
 
 const LANGUAGES: { key: string; label: string; description: string }[] = [
   {
@@ -29,26 +29,28 @@ const LANGUAGES: { key: string; label: string; description: string }[] = [
   },
 ];
 
-const LANGUAGE_KEY = 'APP_LANGUAGE';
-
 const LanguageSettingsScreen = () => {
-  const selected = storage.getString(LANGUAGE_KEY);
-  const [localSelected, setLocalSelected] = useState<string | null>(selected ?? null);
+  const { t } = useTranslation();
+  const { currentLanguage, changeAppLanguage, isLoading } = useLanguage();
+  const [localSelected, setLocalSelected] = useState<string>(currentLanguage);
 
   const handleBack = () => {
     NavigationService.goBack();
   };
 
-  const handleSaveLanguage = () => {
+  const handleSaveLanguage = async () => {
     if (!localSelected) {
-      Alert.alert('Error', 'Please select a language');
+      Alert.alert(t('common.error') || 'Error', t('common.selectLanguage') || 'Please select a language');
       return;
     }
     
-    changeLanguage(localSelected);
-    Alert.alert('Success', 'Language updated successfully', [
+    if (localSelected !== currentLanguage) {
+      await changeAppLanguage(localSelected);
+    }
+    
+    Alert.alert(t('common.success') || 'Success', t('common.languageUpdated') || 'Language updated successfully', [
       {
-        text: 'OK',
+        text: t('common.ok') || 'OK',
         onPress: () => NavigationService.goBack(),
       },
     ]);
@@ -62,7 +64,7 @@ const LanguageSettingsScreen = () => {
           <BackIcon color={theme.colors.gray[800]} size={24} />
         </TouchableOpacity>
         <Typography variant="displayXs" style={styles.headerTitle}>
-          Change App Language
+          {t('languages.selectLanguage') || 'Change App Language'}
         </Typography>
         <View style={styles.headerRight}>
           <HeartIcon color={theme.colors.gray[600]} size={24} />
@@ -72,7 +74,7 @@ const LanguageSettingsScreen = () => {
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <Typography variant="textMd" style={styles.subtitle}>
-          Select your language preference
+          {t('languages.selectLanguageDescription') || 'Select your language preference'}
         </Typography>
         
         <View style={styles.languageContainer}>
@@ -90,9 +92,13 @@ const LanguageSettingsScreen = () => {
         {/* Save Button */}
         <View style={styles.buttonContainer}>
           <Button
-            title="Save Language"
+            title={t('common.save') || 'Save Language'}
             onPress={handleSaveLanguage}
-            style={styles.saveButton}
+            disabled={isLoading || localSelected === currentLanguage}
+            style={[
+              styles.saveButton,
+              (isLoading || localSelected === currentLanguage) ? styles.saveBtnDisabled : null
+            ].filter(Boolean) as any}
           />
         </View>
       </ScrollView>
@@ -144,6 +150,9 @@ const styles = StyleSheet.create({
   },
   saveButton: {
     backgroundColor: theme.colors.primary[600],
+  },
+  saveBtnDisabled: {
+    backgroundColor: theme.colors.gray[300],
   },
 });
 

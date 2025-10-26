@@ -10,6 +10,7 @@ import {
   Alert
 } from 'react-native';
 import { SafeAreaView as SafeAreaViewProvider } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import Typography from '../components/ui/Typography';
 import theme from '../theme';
 import BackIcon from '../assets/icons/BackIcon';
@@ -25,6 +26,7 @@ interface NewAddressScreenProps {
 }
 
 const NewAddressScreen: React.FC<NewAddressScreenProps> = ({ navigation, route }) => {
+  const { t } = useTranslation();
   const [nickname, setNickname] = useState('');
   const [fullAddress, setFullAddress] = useState('');
   const [isDefault, setIsDefault] = useState(false);
@@ -35,21 +37,26 @@ const NewAddressScreen: React.FC<NewAddressScreenProps> = ({ navigation, route }
 
   const [addAddress, { isLoading }] = useAddAddressMutation();
 
-  const addressNicknames = ['Home', 'Work', 'Office', 'Other'];
+  const addressNicknames = [
+    t('newAddress.home'),
+    t('newAddress.work'),
+    t('newAddress.office'),
+    t('newAddress.other')
+  ];
 
   const handleAddAddress = async () => {
     if (!nickname.trim()) {
       setStatusVariant('error');
-      setStatusTitle('Nickname required');
-      setStatusDescription('Please select or enter a nickname for the address.');
+      setStatusTitle(t('newAddress.nicknameRequired'));
+      setStatusDescription(t('newAddress.pleaseEnterNickname'));
       setStatusVisible(true);
       return;
     }
 
     if (!fullAddress.trim()) {
       setStatusVariant('error');
-      setStatusTitle('Address required');
-      setStatusDescription('Please enter the full address.');
+      setStatusTitle(t('newAddress.addressRequired'));
+      setStatusDescription(t('newAddress.pleaseEnterFullAddress'));
       setStatusVisible(true);
       return;
     }
@@ -63,8 +70,8 @@ const NewAddressScreen: React.FC<NewAddressScreenProps> = ({ navigation, route }
 
       if (result.s.s) {
         setStatusVariant('success');
-        setStatusTitle('Address added successfully');
-        setStatusDescription('Your address has been saved.');
+        setStatusTitle(t('newAddress.addressAddedSuccessfully'));
+        setStatusDescription(t('newAddress.addressSaved'));
         setStatusVisible(true);
 
         // Call the callback if provided
@@ -80,19 +87,19 @@ const NewAddressScreen: React.FC<NewAddressScreenProps> = ({ navigation, route }
     } catch (error) {
       console.error('Failed to add address:', error);
       setStatusVariant('error');
-      setStatusTitle('Failed to add address');
-      setStatusDescription('Please try again.');
+      setStatusTitle(t('newAddress.failedToAddAddress'));
+      setStatusDescription(t('newAddress.pleaseTryAgain'));
       setStatusVisible(true);
     }
   };
 
   const handleClose = () => {
     Alert.alert(
-      'Discard Changes',
-      'Are you sure you want to discard the changes?',
+      t('newAddress.discardChanges'),
+      t('newAddress.areYouSureDiscard'),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Discard', style: 'destructive', onPress: () => navigation.goBack() }
+        { text: t('newAddress.cancel'), style: 'cancel' },
+        { text: t('newAddress.discard'), style: 'destructive', onPress: () => navigation.goBack() }
       ]
     );
   };
@@ -105,7 +112,7 @@ const NewAddressScreen: React.FC<NewAddressScreenProps> = ({ navigation, route }
           <BackIcon />
         </TouchableOpacity>
         <Typography variant="displayXs" style={styles.headerTitle}>
-          New Address
+          {t('newAddress.newAddress')}
         </Typography>
         {/* <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
           <Typography variant="textLg" style={styles.closeButtonText}>×</Typography>
@@ -118,7 +125,7 @@ const NewAddressScreen: React.FC<NewAddressScreenProps> = ({ navigation, route }
           <View style={styles.mapContainer}>
             <View style={styles.mapPlaceholder}>
               <Typography variant="textSm" style={styles.mapPlaceholderText}>
-                Map View
+                {t('newAddress.mapView')}
               </Typography>
               <View style={styles.mapPin}>
                 <Typography variant="textLg" style={styles.mapPinText}>📍</Typography>
@@ -130,7 +137,7 @@ const NewAddressScreen: React.FC<NewAddressScreenProps> = ({ navigation, route }
           <View style={styles.formContainer}>
             <View style={styles.formHeader}>
               <Typography variant="textLg" style={styles.formTitle}>
-                Address
+                {t('newAddress.address')}
               </Typography>
               <TouchableOpacity onPress={handleClose}>
                 <Typography variant="textLg" style={styles.formCloseText}>×</Typography>
@@ -140,14 +147,14 @@ const NewAddressScreen: React.FC<NewAddressScreenProps> = ({ navigation, route }
             {/* Address Nickname */}
             <View style={styles.inputGroup}>
               <Typography variant="textSm" style={styles.inputLabel}>
-                Address nickname
+                {t('newAddress.addressNickname')}
               </Typography>
               <Input
                 value={nickname}
                 type="select"
                 options={addressNicknames.map((nick) => ({ label: nick, value: nick }))}
                 onSelect={val => { setNickname(val); }}
-                placeholder={('Select a address nickname')}
+                placeholder={t('newAddress.selectNickname')}
                 style={styles.input}
               // onBlur={() => handleBlur('state', state)}
               // error={errors.state}
@@ -191,12 +198,12 @@ const NewAddressScreen: React.FC<NewAddressScreenProps> = ({ navigation, route }
             {/* Full Address */}
             <View style={styles.inputGroup}>
               <Typography variant="textSm" style={styles.inputLabel}>
-                Full address
+                {t('newAddress.fullAddress')}
               </Typography>
                 <Input
                     value={fullAddress}
                     onChangeText={setFullAddress}
-                    placeholder={'Enter your full address'}
+                    placeholder={t('newAddress.enterFullAddress')}
                     style={styles.input}
                     type='text'
                     // error={errors.pinCode || pincodeError}
@@ -228,7 +235,7 @@ const NewAddressScreen: React.FC<NewAddressScreenProps> = ({ navigation, route }
                 )}
               </View> */}
               <Typography variant="textSm" style={styles.checkboxLabel}>
-                Make this as default
+                {t('newAddress.makeThisDefault')}
               </Typography>
             </TouchableOpacity>
           </View>
@@ -239,7 +246,7 @@ const NewAddressScreen: React.FC<NewAddressScreenProps> = ({ navigation, route }
       <View style={styles.bottomContainer}>
         <Button
           variant="primary"
-          title="Add Address"
+          title={t('newAddress.addAddress')}
           onPress={handleAddAddress}
           disabled={isLoading || !nickname.trim() || !fullAddress.trim()}
         />
@@ -250,7 +257,7 @@ const NewAddressScreen: React.FC<NewAddressScreenProps> = ({ navigation, route }
         variant={statusVariant}
         title={statusTitle}
         description={statusDescription}
-        primaryText={'OK'}
+        primaryText={t('common.ok')}
         onPrimary={() => setStatusVisible(false)}
         onClose={() => setStatusVisible(false)}
       />

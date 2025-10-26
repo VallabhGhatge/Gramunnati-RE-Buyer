@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, FlatList, Dimensions, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import Typography from '../components/ui/Typography';
 import Input from '../components/ui/Input';
 import theme from '../theme';
@@ -13,12 +14,13 @@ import ProductCard from '../components/common/ProductCard';
 
 const { width } = Dimensions.get('window');
 
-const sortOptions = ['All', 'Low to high price', 'Popularity'];
-
 const ProductListingsScreen = ({ route, navigation }: any) => {
+  const { t } = useTranslation();
+  const sortOptions = [t('products.all'), t('products.lowToHighPrice'), t('products.popularity')];
+  
   const { category, cropType, productCategory } = route.params || {};
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSort, setSelectedSort] = useState('All');
+  const [selectedSort, setSelectedSort] = useState(t('products.all'));
   const [showFilters, setShowFilters] = useState(false);
   const [appliedFilters, setAppliedFilters] = useState<any>(null);
   const [page, setPage] = useState(1);
@@ -81,7 +83,7 @@ const ProductListingsScreen = ({ route, navigation }: any) => {
           <BackIcon />
         </TouchableOpacity>
         <Typography variant="textLg" style={styles.headerTitle}>
-          {category || cropType || 'Products'}
+          {category || cropType || t('products.products')}
         </Typography>
         <View style={styles.headerRight} />
       </View>
@@ -91,7 +93,7 @@ const ProductListingsScreen = ({ route, navigation }: any) => {
           <Input
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Search for fertilizers, composts, etc"
+            placeholder={t('products.searchPlaceholder')}
             startIcon={<SearchIcon />}
           />
         </View>
@@ -124,10 +126,10 @@ const ProductListingsScreen = ({ route, navigation }: any) => {
           !isLoading ? (
             <View style={styles.emptyContainer}>
               <Typography variant="textLg" style={styles.emptyText}>
-                No products found
+                {t('products.noProductsFound')}
               </Typography>
               <Typography variant="textMd" style={styles.emptySubtext}>
-                Try adjusting your search or filters
+                {t('products.tryAdjustingFilters')}
               </Typography>
             </View>
           ) : null

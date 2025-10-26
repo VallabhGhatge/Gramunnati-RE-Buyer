@@ -11,6 +11,7 @@ import {
   RefreshControl
 } from 'react-native';
 import { SafeAreaView as SafeAreaViewProvider } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import Typography from '../components/ui/Typography';
 import theme from '../theme';
@@ -33,6 +34,7 @@ import { Trash2Icon } from 'lucide-nativewind';
 import StatusModal from '../components/common/StatusModal';
 
 const BagScreen = ({ navigation }: any) => {
+  const { t } = useTranslation();
   const dispatch = useDispatch();
   const [refreshing, setRefreshing] = useState(false);
   const [statusVisible, setStatusVisible] = useState(false);
@@ -115,8 +117,8 @@ const BagScreen = ({ navigation }: any) => {
     } catch (error) {
       console.error('Failed to update cart item:', error);
       setStatusVariant('error');
-      setStatusTitle('Failed to update item');
-      setStatusDescription('Please try again.');
+      setStatusTitle(t('bag.failedToUpdate'));
+      setStatusDescription(t('newAddress.pleaseTryAgain'));
       setStatusVisible(true);
     }
   };
@@ -182,14 +184,14 @@ const BagScreen = ({ navigation }: any) => {
         <CartIcon width={58} height={52} />
       </View>
       <Typography variant="textXl" style={styles.emptyCartTitle}>
-        Your cart is empty
+        {t('bag.emptyCart')}
       </Typography>
       <Typography variant="textSm" style={styles.emptyCartSubtitle}>
-        Add some products to get started
+        {t('bag.addProducts')}
       </Typography>
       <Button
         variant='outline'
-        title='Shop Now'
+        title={t('bag.shopNow')}
         onPress={() => navigation.navigate('Home')}
       >
       </Button>
@@ -200,7 +202,7 @@ const BagScreen = ({ navigation }: any) => {
     return (
       <SafeAreaViewProvider style={styles.container} edges={['top']}>
         <View style={styles.loadingContainer}>
-          <Typography variant="textLg">Loading cart...</Typography>
+          <Typography variant="textLg">{t('bag.loadingCart')}</Typography>
         </View>
       </SafeAreaViewProvider>
     );
@@ -214,7 +216,7 @@ const BagScreen = ({ navigation }: any) => {
           <BackIcon />
         </TouchableOpacity>
         <Typography variant="displayXs" style={styles.headerTitle}>
-          My Bag
+          {t('bag.myBag')}
         </Typography>
         <View style={styles.headerRight} />
       </View>
@@ -236,25 +238,25 @@ const BagScreen = ({ navigation }: any) => {
 
           {/* Cart Summary */}
           <View style={styles.cartSummary}>
-            <Typography variant="textSm" style={{ fontWeight: '600', marginBottom: 16 }}>Order Summary</Typography>
+            <Typography variant="textSm" style={{ fontWeight: '600', marginBottom: 16 }}>{t('bag.orderSummary')}</Typography>
             <View style={styles.summaryRow}>
-              <Typography variant="textMd" style={styles.summaryLabel}>Quantity</Typography>
-              <Typography variant="textMd" style={styles.totalPrice}>{totalItems} Items</Typography>
+              <Typography variant="textMd" style={styles.summaryLabel}>{t('bag.quantity')}</Typography>
+              <Typography variant="textMd" style={styles.totalPrice}>{totalItems} {t('bag.items')}</Typography>
             </View>
             <View style={styles.summaryRow}>
-              <Typography variant="textMd" style={styles.summaryLabel}>Sub-total</Typography>
+              <Typography variant="textMd" style={styles.summaryLabel}>{t('bag.subTotal')}</Typography>
               <Typography variant="textMd" style={styles.totalPrice}>₹ {subTotal.toLocaleString()}</Typography>
             </View>
             <View style={styles.summaryRow}>
-              <Typography variant="textMd" style={styles.summaryLabel}>VAT (%)</Typography>
+              <Typography variant="textMd" style={styles.summaryLabel}>{t('bag.vat')}</Typography>
               <Typography variant="textMd" style={styles.totalPrice}>₹ {vatAmount.toLocaleString()}</Typography>
             </View>
             <View style={[styles.summaryRow, { marginBottom: 20 }]}>
-              <Typography variant="textMd" style={styles.summaryLabel}>Shipping fee</Typography>
+              <Typography variant="textMd" style={styles.summaryLabel}>{t('bag.shippingFee')}</Typography>
               <Typography variant="textMd" style={styles.totalPrice}>₹ {shippingFee.toLocaleString()}</Typography>
             </View>
             <View style={[styles.summaryRow, { marginBottom: 16 }]}>
-              <Typography variant="textMd" style={{ fontWeight: '600' }}>Total</Typography>
+              <Typography variant="textMd" style={{ fontWeight: '600' }}>{t('bag.total')}</Typography>
               <Typography variant="textLg" style={{ fontWeight: '700' }}>₹ {total.toLocaleString()}</Typography>
             </View>
             <TouchableOpacity 
@@ -270,7 +272,7 @@ const BagScreen = ({ navigation }: any) => {
               })}
             >
               <Typography variant="textMd" style={styles.checkoutButtonText}>
-                Proceed to Checkout
+                {t('bag.proceedToCheckout')}
               </Typography>
             </TouchableOpacity>
           </View>
@@ -281,7 +283,7 @@ const BagScreen = ({ navigation }: any) => {
         variant={statusVariant}
         title={statusTitle}
         description={statusDescription}
-        primaryText={'Finish'}
+        primaryText={t('bag.finish')}
         onPrimary={() => setStatusVisible(false)}
         onClose={() => setStatusVisible(false)}
       />

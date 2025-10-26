@@ -708,13 +708,12 @@ export const authApi = createApi({
         }
       },
     }),
-    updateProfile: builder.mutation<UpdateProfileResponse, Omit<UpdateProfileRequest['r'], 'selected_language'>>({
+    updateProfile: builder.mutation<UpdateProfileResponse, UpdateProfileRequest['r']>({
       query: (profileData) => {
         const request = {
           ...getBaseRequest(),
           r: {
-            ...profileData,
-            selected_language: 'en',
+            ...profileData
           },
         };
         console.log('🔵 Update Profile Request:', JSON.stringify(request, null, 2));

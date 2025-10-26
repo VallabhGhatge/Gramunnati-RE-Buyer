@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { View, StyleSheet, FlatList, TouchableOpacity, Image, Dimensions, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '../redux/store';
@@ -58,6 +59,7 @@ interface WishlistItem {
 }
 
 const WishlistScreen: React.FC = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const dispatch = useDispatch();
   const { items: wishlistItems } = useSelector((state: RootState) => state.wishlist);
@@ -78,18 +80,18 @@ const WishlistScreen: React.FC = () => {
       dispatch(removeWishlistItem(variantId));
     } catch (error) {
       console.error('Error removing from wishlist:', error);
-      Alert.alert('Error', 'Failed to remove item from wishlist');
+      Alert.alert(t('common.error'), t('wishlist.failedToRemove'));
     }
   };
 
   const handleClearWishlist = () => {
     Alert.alert(
-      'Clear Wishlist',
-      'Are you sure you want to clear all items from your wishlist?',
+      t('wishlist.clearWishlist'),
+      t('wishlist.clearWishlistConfirm'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('newAddress.cancel'), style: 'cancel' },
         {
-          text: 'Clear',
+          text: t('wishlist.clear'),
           style: 'destructive',
           onPress: async () => {
             try {
@@ -97,7 +99,7 @@ const WishlistScreen: React.FC = () => {
               dispatch(clearWishlist());
             } catch (error) {
               console.error('Error clearing wishlist:', error);
-              Alert.alert('Error', 'Failed to clear wishlist');
+              Alert.alert(t('common.error'), t('wishlist.failedToClear'));
             }
           },
         },
@@ -158,7 +160,7 @@ const WishlistScreen: React.FC = () => {
         </Typography>
         <Button
           variant="outline"
-          title="Add to Cart"
+          title={t('wishlist.addToCart')}
           onPress={() => handleAddToCart(item.variantId)}
           style={styles.addToCartButton}
         />
@@ -172,10 +174,10 @@ const WishlistScreen: React.FC = () => {
         <HeartIcon color={theme.colors.gray[300]} size={64} />
       </View>
       <Typography variant="textLg" style={styles.emptyStateTitle}>
-        No Saved Items
+        {t('wishlist.noSavedItems')}
       </Typography>
       <Typography variant="textSm" style={styles.emptyStateDescription}>
-        You don't have any saved items. Go to home and add some
+        {t('wishlist.noSavedItemsDesc')}
       </Typography>
     </View>
   );
@@ -188,12 +190,12 @@ const WishlistScreen: React.FC = () => {
             <Typography variant="textLg">←</Typography>
           </TouchableOpacity>
           <Typography variant="textLg" style={styles.headerTitle}>
-            My Wishlist
+            {t('wishlist.myWishlist')}
           </Typography>
           <View style={{ width: 24 }} />
         </View>
         <View style={styles.loadingContainer}>
-          <Typography variant="textMd">Loading...</Typography>
+          <Typography variant="textMd">{t('wishlist.loading')}</Typography>
         </View>
       </SafeAreaView>
     );
@@ -206,7 +208,7 @@ const WishlistScreen: React.FC = () => {
           <Typography variant="textLg">←</Typography>
         </TouchableOpacity>
         <Typography variant="textLg" style={styles.headerTitle}>
-          My Wishlist
+          {t('wishlist.myWishlist')}
         </Typography>
         <View style={{ width: 24 }} />
       </View>
@@ -217,11 +219,11 @@ const WishlistScreen: React.FC = () => {
         <>
           <View style={styles.contentHeader}>
             <Typography variant="textSm" style={styles.itemCount}>
-              {wishlistItems.length} {wishlistItems.length === 1 ? 'item' : 'items'}
+              {wishlistItems.length} {wishlistItems.length === 1 ? t('wishlist.item') : t('wishlist.items')}
             </Typography>
             <TouchableOpacity onPress={handleClearWishlist}>
               <Typography variant="textSm" style={styles.clearButton}>
-                Clear All
+                {t('wishlist.clearAll')}
               </Typography>
             </TouchableOpacity>
           </View>

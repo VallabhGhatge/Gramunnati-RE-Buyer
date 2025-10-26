@@ -10,6 +10,7 @@ import {
   Image
 } from 'react-native';
 import { SafeAreaView as SafeAreaViewProvider } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import Typography from '../components/ui/Typography';
 import theme from '../theme';
 import BackIcon from '../assets/icons/BackIcon';
@@ -29,6 +30,7 @@ interface PaymentScreenProps {
 }
 
 const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
+  const { t } = useTranslation();
   const { selectedAddressId, cartSummary } = route.params;
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('UPI');
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
@@ -77,16 +79,16 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
   const handlePlaceOrder = async () => {
     if (!selectedAddressId) {
       setStatusVariant('error');
-      setStatusTitle('Address required');
-      setStatusDescription('Please select a delivery address.');
+      setStatusTitle(t('payment.addressRequired'));
+      setStatusDescription(t('payment.pleaseSelectAddress'));
       setStatusVisible(true);
       return;
     }
 
     if (!selectedPaymentMethod) {
       setStatusVariant('error');
-      setStatusTitle('Payment method required');
-      setStatusDescription('Please select a payment method.');
+      setStatusTitle(t('payment.paymentMethodRequired'));
+      setStatusDescription(t('payment.pleaseSelectPaymentMethod'));
       setStatusVisible(true);
       return;
     }
@@ -100,8 +102,8 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
 
       if (result.s.s) {
         setStatusVariant('success');
-        setStatusTitle('Order placed successfully');
-        setStatusDescription(`Order number: ${result.r.data[0]?.orderNumber}`);
+        setStatusTitle(t('payment.orderPlacedSuccessfully'));
+        setStatusDescription(`${t('payment.orderNumber')}: ${result.r.data[0]?.orderNumber}`);
         setStatusVisible(true);
 
         // Navigate to orders screen after successful order
@@ -112,8 +114,8 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
     } catch (error) {
       console.error('Failed to place order:', error);
       setStatusVariant('error');
-      setStatusTitle('Failed to place order');
-      setStatusDescription('Please try again.');
+      setStatusTitle(t('payment.failedToPlaceOrder'));
+      setStatusDescription(t('newAddress.pleaseTryAgain'));
       setStatusVisible(true);
     }
   };
@@ -230,7 +232,7 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
           <BackIcon />
         </TouchableOpacity>
         <Typography variant="displayXs" style={styles.headerTitle}>
-          My Bag
+          {t('bag.myBag')}
         </Typography>
         <View style={styles.headerRight} />
       </View>
@@ -243,11 +245,11 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
         }]}>
           <View style={{flex:1, flexDirection:'row',justifyContent:'space-between', alignItems:'center', marginBottom:12, paddingHorizontal:16}}>
             <Typography variant="textSm" style={styles.sectionTitle}>
-              Delivery Address
+              {t('payment.deliveryAddress')}
             </Typography>
             <TouchableOpacity onPress={handleChangeLocation}>
               <Typography variant="textSm" style={styles.changeLocationText}>
-                Change Location
+                {t('payment.changeLocation')}
               </Typography>
             </TouchableOpacity>
           </View>
@@ -259,10 +261,10 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
               </View>
               <View style={styles.addressDetails}>
                 <Typography variant="textMd" style={styles.addressNickname}>
-                  {selectedAddress?.nickname || 'Selected Address'}
+                  {selectedAddress?.nickname || t('payment.selectedAddress')}
                 </Typography>
                 <Typography variant="textSm" style={styles.addressText}>
-                  {selectedAddress?.fullAddress || 'Address not selected'}
+                  {selectedAddress?.fullAddress || t('payment.addressNotSelected')}
                 </Typography>
               </View>
             {/* </View> */}
@@ -273,15 +275,15 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
         {/* Payment Methods Section */}
         <View style={styles.section}>
           <Typography variant="textMd" style={[styles.sectionTitle, {paddingHorizontal:16, marginBottom:16}]}>
-            Payment Methods
+            {t('payment.paymentMethods')}
           </Typography>
           
           {Object.entries(paymentMethods).map(([key, methods]) => {
             const sectionTitles = {
-              UPI: 'Pay using UPI',
-              WALLET: 'F2C Wallet',
-              CARD: 'Credit / Debit card',
-              CASH: 'Cash on delivery'
+              UPI: t('payment.payUsingUPI'),
+              WALLET: t('payment.f2cWallet'),
+              CARD: t('payment.creditDebitCard'),
+              CASH: t('payment.cashOnDelivery')
             };
             return renderPaymentSection(sectionTitles[key as keyof typeof sectionTitles], methods, key);
           })}
@@ -290,29 +292,29 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
         {/* Order Summary Section */}
         <View style={styles.section}>
           <Typography variant="textMd" style={[styles.sectionTitle,{paddingHorizontal:16}]}>
-            Order Summary
+            {t('bag.orderSummary')}
           </Typography>
           <View style={styles.summaryCard}>
             <View style={styles.summaryRow}>
-              <Typography variant="textSm" style={styles.summaryLabel}>Sub-total</Typography>
+              <Typography variant="textSm" style={styles.summaryLabel}>{t('bag.subTotal')}</Typography>
               <Typography variant="textSm" style={styles.summaryValue}>
                 ₹{cartSummary?.subTotal?.toLocaleString() || '0'}
               </Typography>
             </View>
             <View style={styles.summaryRow}>
-              <Typography variant="textSm" style={styles.summaryLabel}>VAT (%)</Typography>
+              <Typography variant="textSm" style={styles.summaryLabel}>{t('bag.vat')}</Typography>
               <Typography variant="textSm" style={styles.summaryValue}>
                 ₹{cartSummary?.vatAmount?.toLocaleString() || '0.00'}
               </Typography>
             </View>
             <View style={styles.summaryRow}>
-              <Typography variant="textSm" style={styles.summaryLabel}>Shipping fee</Typography>
+              <Typography variant="textSm" style={styles.summaryLabel}>{t('bag.shippingFee')}</Typography>
               <Typography variant="textSm" style={styles.summaryValue}>
                 ₹{cartSummary?.shippingFee?.toLocaleString() || '80'}
               </Typography>
             </View>
             <View style={[styles.summaryRow, styles.totalRow]}>
-              <Typography variant="textMd" style={styles.totalLabel}>Total</Typography>
+              <Typography variant="textMd" style={styles.totalLabel}>{t('bag.total')}</Typography>
               <Typography variant="textLg" style={styles.totalValue}>
                 ₹{cartSummary?.total?.toLocaleString() || '0'}
               </Typography>
@@ -325,7 +327,7 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
       <View style={styles.bottomContainer}>
         <Button
           variant="primary"
-          title="Place Order"
+          title={t('payment.placeOrder')}
           onPress={handlePlaceOrder}
           disabled={isLoading || !selectedAddressId || !selectedPaymentMethod}
         />
@@ -336,7 +338,7 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
         variant={statusVariant}
         title={statusTitle}
         description={statusDescription}
-        primaryText={'OK'}
+        primaryText={t('common.ok')}
         onPrimary={() => setStatusVisible(false)}
         onClose={() => setStatusVisible(false)}
       />

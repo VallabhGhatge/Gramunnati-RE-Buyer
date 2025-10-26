@@ -11,6 +11,7 @@ import {
   FlatList
 } from 'react-native';
 import { SafeAreaView as SafeAreaViewProvider } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import Typography from '../components/ui/Typography';
 import theme from '../theme';
 import BackIcon from '../assets/icons/BackIcon';
@@ -35,6 +36,7 @@ const mockDescription= {
 }
 
 const ProductDetailScreen = ({ route, navigation }: any) => {
+  const { t } = useTranslation();
   const { productId, variantId } = route.params;
   const [selectedVariantId, setSelectedVariantId] = useState(variantId);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -76,8 +78,8 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
         await removeFromWishlist(selectedVariantId).unwrap();
         dispatch(removeWishlistItem(selectedVariantId));
         setStatusVariant('success');
-        setStatusTitle('Removed from Wishlist');
-        setStatusDescription('Item has been removed from your wishlist');
+        setStatusTitle(t('productDetail.removedFromWishlist'));
+        setStatusDescription(t('productDetail.itemRemovedFromWishlist'));
       } else {
         const result = await addToWishlist(selectedVariantId).unwrap();
         // Create wishlist item structure
@@ -119,15 +121,15 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
         };
         dispatch(addWishlistItem(wishlistItem));
         setStatusVariant('success');
-        setStatusTitle('Added to Wishlist');
-        setStatusDescription('Item has been added to your wishlist');
+        setStatusTitle(t('productDetail.addedToWishlist'));
+        setStatusDescription(t('productDetail.itemAddedToWishlist'));
       }
       setStatusVisible(true);
     } catch (error) {
       console.error('Error toggling wishlist:', error);
       setStatusVariant('error');
-      setStatusTitle('Error');
-      setStatusDescription('Failed to update wishlist');
+      setStatusTitle(t('common.error'));
+      setStatusDescription(t('wishlist.failedToUpdate'));
       setStatusVisible(true);
     }
   };
@@ -157,8 +159,8 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
     } catch (error) {
       console.error('Failed to add item to cart:', error);
       setStatusVariant('error');
-      setStatusTitle('Failed to add item to cart');
-      setStatusDescription('Please try again.');
+      setStatusTitle(t('productDetail.failedToAddToCart'));
+      setStatusDescription(t('newAddress.pleaseTryAgain'));
       setStatusVisible(true);
     }
   };
@@ -204,7 +206,7 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
     return (
       <View style={styles.variantSection}>
         <Typography variant="textMd" style={styles.sectionTitle}>
-          Choose Variant
+          {t('productDetail.chooseVariant')}
         </Typography>
         <View style={styles.variantButtonsContainer}>
           {allVariants.map((variant: any) => (

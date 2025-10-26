@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Image, Alert, ImageSourcePropType } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useGetCropsQuery, useSaveCropsMutation } from '../redux/apis/auth.api';
 import { useGetMe } from '../hooks/useGetMe';
 import Typography from '../components/ui/Typography';
@@ -25,6 +26,7 @@ interface Crop {
 type CropDetailsScreenRouteProp = RouteProp<RootStackParamList, 'CropDetails'>;
 
 const CropDetailsScreen = () => {
+  const { t } = useTranslation();
   const route = useRoute<CropDetailsScreenRouteProp>();
   const { cropDetails } = route.params || {};
 
@@ -64,14 +66,14 @@ const CropDetailsScreen = () => {
       if (result.s.s) {
         // Refetch user data to get updated crop details
         await refetchUserData();
-        Alert.alert('Success', 'Crops updated successfully');
+        Alert.alert(t('common.success'), t('cropDetails.cropsUpdatedSuccessfully'));
         NavigationService.goBack();
       } else {
-        Alert.alert('Error', result.s.m || 'Failed to update crops');
+        Alert.alert(t('common.error'), result.s.m || t('cropDetails.failedToUpdateCrops'));
       }
     } catch (error) {
       console.error('Update crops error:', error);
-      Alert.alert('Error', 'Failed to update crops');
+      Alert.alert(t('common.error'), t('cropDetails.failedToUpdateCrops'));
     }
   };
 
@@ -85,7 +87,7 @@ const CropDetailsScreen = () => {
           <BackIcon color={theme.colors.gray[800]} size={24} />
         </TouchableOpacity>
         <Typography variant="displayXs" style={styles.headerTitle}>
-          Crop Details
+          {t('profile.cropDetails')}
         </Typography>
         <View style={styles.headerRight}>
           <HeartIcon color={theme.colors.gray[600]} size={24} />
@@ -95,13 +97,13 @@ const CropDetailsScreen = () => {
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <Typography variant="textMd" style={styles.subtitle}>
-          Select your crops
+          {t('crop.selectYourCrops')}
         </Typography>
 
         {cropsLoading ? (
           <View style={styles.loadingContainer}>
             <Typography variant="textMd" style={styles.loadingText}>
-              Loading crops...
+              {t('cropDetails.loadingCrops')}
             </Typography>
           </View>
         ) : (
@@ -164,7 +166,7 @@ const CropDetailsScreen = () => {
         {/* Update Button */}
         <View style={styles.buttonContainer}>
           <Button
-            title="Update Your Crops"
+            title={t('cropDetails.updateYourCrops')}
             onPress={handleUpdateCrops}
             loading={saveLoading}
             style={styles.updateButton}

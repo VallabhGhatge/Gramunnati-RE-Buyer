@@ -8,6 +8,7 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Typography from '../components/ui/Typography';
 import Input from '../components/ui/Input';
@@ -23,6 +24,7 @@ interface FertilizerResult {
 }
 
 const FertilizerCalculatorScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const route = useRoute();
   const { selectedCrop } = route.params as { selectedCrop: any };

@@ -10,6 +10,7 @@ import {
   StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useGetOrdersQuery } from '../redux/apis/auth.api';
 import Typography from '../components/ui/Typography';
 import Button from '../components/ui/Button';
@@ -23,6 +24,7 @@ import { ArrowRightIcon } from 'lucide-nativewind';
 type FilterType = 'all' | 'ongoing' | 'completed' | 'canceled';
 
 const OrdersScreen = ({ navigation }: any) => {
+  const { t } = useTranslation();
   const [selectedFilter, setSelectedFilter] = useState<FilterType>('all');
   const [page, setPage] = useState(1);
   const limit = 10;
@@ -43,10 +45,10 @@ const OrdersScreen = ({ navigation }: any) => {
   const totalPages = ordersData?.r?.data?.totalPages || 0;
 
   const filterOptions = [
-    { key: 'all', label: 'All' },
-    { key: 'ongoing', label: 'Ongoing' },
-    { key: 'completed', label: 'Completed' },
-    { key: 'canceled', label: 'Cancelled' },
+    { key: 'all', label: t('orders.all') },
+    { key: 'ongoing', label: t('orders.ongoing') },
+    { key: 'completed', label: t('orders.completed') },
+    { key: 'canceled', label: t('orders.cancelled') },
   ] as const;
 
   const getStatusColor = (status: string) => {
@@ -67,13 +69,13 @@ const OrdersScreen = ({ navigation }: any) => {
   const getStatusLabel = (status: string) => {
     switch (status.toLowerCase()) {
       case 'placed':
-        return 'Shipped';
+        return t('orders.shipped');
       case 'shipped':
-        return 'Shipped';
+        return t('orders.shipped');
       case 'delivered':
-        return 'Delivered';
+        return t('orders.delivered');
       case 'canceled':
-        return 'Cancelled';
+        return t('orders.cancelled');
       default:
         return status;
     }
@@ -121,14 +123,14 @@ const OrdersScreen = ({ navigation }: any) => {
           {item.items?.map((it:any) => it?.itemName).filter(Boolean).join(", ") || "Product"}
           </Typography>
           <Typography variant="textXs" style={styles.orderDetails}>
-            {getTotalQuantity(item.items)} Qty. | Order ID: {item.orderNumber} | {formatDate(item.placedAt)}
+            {getTotalQuantity(item.items)} {t('orders.qty')} | {t('orders.orderId')}: {item.orderNumber} | {formatDate(item.placedAt)}
           </Typography>
           <TouchableOpacity
             style={styles.viewDetailsContainer}
             onPress={() => handleOrderPress(item.orderId)}
           >
             <Typography variant="textXs" style={styles.viewDetailsText}>
-              View Details
+              {t('profile.viewDetails')}
             </Typography>
             <ArrowRightIcon color={theme.colors.primary[600]} />
           </TouchableOpacity>
@@ -140,12 +142,12 @@ const OrdersScreen = ({ navigation }: any) => {
   const renderEmptyState = () => (
     <View style={styles.emptyState}>
       <Typography variant="textLg" style={styles.emptyStateText}>
-        No orders found
+        {t('orders.noOrdersFound')}
       </Typography>
       <Typography variant="textSm" style={styles.emptyStateSubtext}>
         {selectedFilter === 'all' 
-          ? "You haven't placed any orders yet"
-          : `No ${selectedFilter} orders found`
+          ? t('orders.noOrdersYet')
+          : `${t('orders.no')} ${selectedFilter} ${t('orders.ordersFound')}`
         }
       </Typography>
     </View>
@@ -162,7 +164,7 @@ const OrdersScreen = ({ navigation }: any) => {
             <BackIcon color={theme.colors.gray[700]} />
           </TouchableOpacity>
           <Typography variant="displayXs" style={styles.headerTitle}>
-            My Orders
+            {t('orders.myOrders')}
           </Typography>
         </View>
         
@@ -181,7 +183,7 @@ const OrdersScreen = ({ navigation }: any) => {
         <View style={styles.searchBar}>
           <SearchIcon color={theme.colors.gray[500]} />
           <Typography variant="textMd" style={styles.searchPlaceholder}>
-            Search your orders here
+            {t('orders.searchOrders')}
           </Typography>
         </View>
       </View>

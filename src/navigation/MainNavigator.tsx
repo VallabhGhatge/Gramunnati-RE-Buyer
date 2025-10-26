@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import HomeScreen from '../screens/HomeScreen';
 import OrdersScreen from '../screens/OrdersScreen';
@@ -11,8 +12,12 @@ import ProfileScreen from '../screens/ProfileScreen';
 import ProfileSetupScreen from '../screens/ProfileSetupScreen';
 import CropTypeScreen from '../screens/auth/CropTypeScreen';
 import CropCareScreen from '../screens/CropCareScreen';
+import CropCareCropSelectionScreen from '../screens/CropCareCropSelectionScreen';
+import CropCareStagesScreen from '../screens/CropCareStagesScreen';
+import CropCareTasksScreen from '../screens/CropCareTasksScreen';
 import CropProtectionScreen from '../screens/CropProtectionScreen';
 import AgriAssistantScreen from '../screens/AgriAssistantScreen';
+import FAQDetailScreen from '../screens/FAQDetailScreen';
 import FertilizerCalculatorScreen from '../screens/FertilizerCalculatorScreen';
 import FertilizerCalculatorCropSelectionScreen from '../screens/FertilizerCalculatorCropSelectionScreen';
 import ProductListingsScreen from '../screens/ProductListingsScreen';
@@ -49,6 +54,7 @@ const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+  const { t } = useTranslation();
   const { currentLocation } = useSelector((state: RootState) => state.weather);
   
   const { data: weatherData } = useGetWeatherByCoordinatesQuery(currentLocation!, {
@@ -97,7 +103,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                     </Typography>
                   </LinearGradient>
                 </LinearGradient>
-                <Typography variant="textXs" style={[styles.tabLabel, isFocused && styles.focusedLabel, {bottom: 6, marginTop: 4, textDecorationLine: 'underline' }]}>Temp.Today</Typography>
+                <Typography variant="textXs" style={[styles.tabLabel, isFocused && styles.focusedLabel, {bottom: 6, marginTop: 4, textDecorationLine: 'underline' }]}>{t('tabs.tempToday')}</Typography>
               </TouchableOpacity>
             </View>
           );
@@ -105,14 +111,20 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
         // Icon selection (fallback to emoji if vector icons are missing)
         let icon;
+        let translatedLabel = label;
+        
         if (route.name === 'Home') {
           icon = <HomeIcon active={isFocused}/>;
+          translatedLabel = t('tabs.home');
         } else if (route.name === 'Orders') {
           icon = <OrderIcon active={isFocused}/>;
+          translatedLabel = t('tabs.orders');
         } else if (route.name === 'Bag') {
           icon = <BagIcon active={isFocused}/>;
+          translatedLabel = t('tabs.bag');
         } else if (route.name === 'Profile') {
           icon = <ProfileIcon active={isFocused}/>;
+          translatedLabel = t('tabs.profile');
         }
 
         return (
@@ -126,7 +138,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             activeOpacity={0.8}
           >
             {icon}
-            <Typography variant="textXs" style={[styles.tabLabel, isFocused && styles.focusedLabel]}>{label}</Typography>
+            <Typography variant="textXs" style={[styles.tabLabel, isFocused && styles.focusedLabel]}>{translatedLabel}</Typography>
           </TouchableOpacity>
         );
       })}
@@ -139,8 +151,12 @@ function HomeStack() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="HomeMain" component={HomeScreen} />
       <Stack.Screen name="CropCare" component={CropCareScreen} />
+      <Stack.Screen name="CropCareCropSelection" component={CropCareCropSelectionScreen} />
+      <Stack.Screen name="CropCareStages" component={CropCareStagesScreen} />
+      <Stack.Screen name="CropCareTasks" component={CropCareTasksScreen} />
       <Stack.Screen name="CropProtection" component={CropProtectionScreen} />
       <Stack.Screen name="AgriAssistant" component={AgriAssistantScreen} />
+      <Stack.Screen name="FAQDetail" component={FAQDetailScreen} />
       <Stack.Screen name="FertilizerCalculatorCropSelection" component={FertilizerCalculatorCropSelectionScreen} />
       <Stack.Screen name="FertilizerCalculator" component={FertilizerCalculatorScreen} />
       <Stack.Screen name="ProductListings" component={ProductListingsScreen} />
@@ -215,9 +231,7 @@ function TabNavigator() {
             };
           }
 
-          return {
-            tabBarLabel: 'Home',
-          };
+          return {};
         }} />
       <Tab.Screen name="Orders" component={OrdersStack} options={({ route }) => {
           const routeName = getFocusedRouteNameFromRoute(route) ?? 'OrdersMain';
@@ -228,11 +242,9 @@ function TabNavigator() {
             };
           }
 
-          return {
-            tabBarLabel: 'Orders',
-          };
+          return {};
         }} />
-      <Tab.Screen name="Weather" component={WeatherScreen} options={{ tabBarLabel: 'Temp. Today' }} />
+      <Tab.Screen name="Weather" component={WeatherScreen} options={{}} />
       <Tab.Screen name="Bag" component={BagStack} options={({ route }) => {
           const routeName = getFocusedRouteNameFromRoute(route) ?? 'BagMain';
 
@@ -244,9 +256,7 @@ function TabNavigator() {
             };
           }
 
-          return {
-            tabBarLabel: 'Bag',
-          };
+          return {};
         }} />
       <Tab.Screen name="Profile" component={ProfileStack} options={({ route }) => {
           const routeName = getFocusedRouteNameFromRoute(route) ?? 'ProfileMain';
@@ -264,9 +274,7 @@ function TabNavigator() {
             };
           }
 
-          return {
-            tabBarLabel: 'Profile',
-          };
+          return {};
         }} />
     </Tab.Navigator>
   );

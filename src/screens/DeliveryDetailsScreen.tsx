@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useGetAddressesQuery } from '../redux/apis/auth.api';
 import Typography from '../components/ui/Typography';
 import Button from '../components/ui/Button';
@@ -23,6 +24,7 @@ interface Address {
 }
 
 const DeliveryDetailsScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const { data: addressesData, isLoading } = useGetAddressesQuery();
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
@@ -45,16 +47,16 @@ const DeliveryDetailsScreen = () => {
   };
 
   const handleAddNewAddress = () => {
-    (navigation as any).navigate('AddressSelectionScreen', { fromProfile: true });
+    (navigation as any).navigate('NewAddressScreen', { fromProfile: true });
   };
 
   const handleSelectDefaultAddress = () => {
     if (selectedAddressId) {
       // Here you would call an API to set the default address
-      Alert.alert('Success', 'Default address updated successfully');
+      Alert.alert(t('common.success'), t('deliveryDetails.defaultAddressUpdated'));
       NavigationService.goBack();
     } else {
-      Alert.alert('Error', 'Please select an address');
+      Alert.alert(t('common.error'), t('deliveryDetails.pleaseSelectAddress'));
     }
   };
 
@@ -68,7 +70,7 @@ const DeliveryDetailsScreen = () => {
           <BackIcon color={theme.colors.gray[800]} size={24} />
         </TouchableOpacity>
         <Typography variant="displayXs" style={styles.headerTitle}>
-          Delivery Details
+          {t('profile.deliveryDetails')}
         </Typography>
         <View style={styles.headerRight}>
           <HeartIcon color={theme.colors.gray[600]} size={24} />
@@ -78,13 +80,13 @@ const DeliveryDetailsScreen = () => {
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <Typography variant="textMd" style={styles.sectionTitle}>
-          Saved Address
+          {t('deliveryDetails.savedAddress')}
         </Typography>
 
         {isLoading ? (
           <View style={styles.loadingContainer}>
             <Typography variant="textMd" style={styles.loadingText}>
-              Loading addresses...
+              {t('deliveryDetails.loadingAddresses')}
             </Typography>
           </View>
         ) : (
@@ -137,7 +139,7 @@ const DeliveryDetailsScreen = () => {
                       {address.isDefault && (
                         <View style={styles.defaultTag}>
                           <Typography variant="textXs" style={styles.defaultTagText}>
-                            Default
+                            {t('deliveryDetails.default')}
                           </Typography>
                         </View>
                       )}
@@ -157,7 +159,7 @@ const DeliveryDetailsScreen = () => {
               activeOpacity={0.7}
             >
               <Typography variant="textMd" style={styles.addAddressText}>
-                + Add New Address
+                + {t('deliveryDetails.addNewAddress')}
               </Typography>
             </TouchableOpacity>
           </View>

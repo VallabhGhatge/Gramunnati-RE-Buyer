@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Image, Alert } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useGetMe } from '../hooks/useGetMe';
 import { useUpdateProfileMutation } from '../redux/apis/auth.api';
 import Typography from '../components/ui/Typography';
@@ -12,6 +13,7 @@ import WalletIcon from '../assets/icons/WalletIcon';
 import { NavigationService } from '../utils/NavigationService';
 
 const BasicDetailsScreen = () => {
+  const { t } = useTranslation();
   const { userData, refetch } = useGetMe();
   const [updateProfile, { isLoading }] = useUpdateProfileMutation();
   
@@ -23,6 +25,7 @@ const BasicDetailsScreen = () => {
     state: '',
     city: '',
     postal_code: '',
+    selected_language:""
   });
 
   useEffect(() => {
@@ -35,6 +38,7 @@ const BasicDetailsScreen = () => {
         state: userData.basicDetails.address?.state || '',
         city: userData.basicDetails.address?.city || '',
         postal_code: userData.basicDetails.address?.postalCode || '',
+        selected_language: userData.language?.selectedLanguage || ''
       });
     }
   }, [userData]);
@@ -54,20 +58,20 @@ const BasicDetailsScreen = () => {
     try {
       const result = await updateProfile(formData).unwrap();
       if (result.s.s) {
-        Alert.alert('Success', 'Profile updated successfully');
+        Alert.alert(t('common.success'), t('basicDetails.profileUpdatedSuccessfully'));
         await refetch();
         NavigationService.goBack();
       } else {
-        Alert.alert('Error', result.s.m || 'Failed to update profile');
+        Alert.alert(t('common.error'), result.s.m || t('basicDetails.failedToUpdateProfile'));
       }
     } catch (error) {
       console.error('Update profile error:', error);
-      Alert.alert('Error', 'Failed to update profile');
+      Alert.alert(t('common.error'), t('basicDetails.failedToUpdateProfile'));
     }
   };
 
   const handleProfilePictureUpload = () => {
-    Alert.alert('Coming Soon', 'Profile picture upload will be available soon');
+    Alert.alert(t('basicDetails.comingSoon'), t('basicDetails.profilePictureUploadSoon'));
   };
 
   return (
@@ -78,7 +82,7 @@ const BasicDetailsScreen = () => {
           <BackIcon color={theme.colors.gray[800]} size={24} />
         </TouchableOpacity>
         <Typography variant="displayXs" style={styles.headerTitle}>
-          Basic Details
+          {t('profile.basicDetails')}
         </Typography>
         <View style={styles.headerRight}>
           <HeartIcon color={theme.colors.gray[600]} size={24} />
@@ -90,7 +94,7 @@ const BasicDetailsScreen = () => {
         {/* Profile Photo Section */}
         <View style={styles.profilePhotoSection}>
           <Typography variant="textSm" style={styles.sectionLabel}>
-            Profile photo
+            {t('basicDetails.profilePhoto')}
           </Typography>
           <View style={styles.profilePhotoContainer}>
             {/* <Image 
@@ -104,10 +108,10 @@ const BasicDetailsScreen = () => {
             >
               <View style={styles.uploadContent}>
                 <Typography variant="textSm" style={styles.uploadText}>
-                  Click to upload
+                  {t('basicDetails.clickToUpload')}
                 </Typography>
                 <Typography variant="textXs" style={styles.uploadSubtext}>
-                  PNG, JPG (max. 800x400px)
+                  {t('basicDetails.imageFormat')}
                 </Typography>
               </View>
             </TouchableOpacity>
@@ -118,34 +122,34 @@ const BasicDetailsScreen = () => {
         <View style={styles.formSection}>
           <View style={styles.inputContainer}>
             <Typography variant="textSm" style={styles.inputLabel}>
-              First name
+              {t('profile.firstName')}
             </Typography>
             <Input
               value={formData.first_name}
               onChangeText={(value) => handleInputChange('first_name', value)}
-              placeholder="Enter first name"
+              placeholder={t('profile.enterFirstName')}
             />
           </View>
 
           <View style={styles.inputContainer}>
             <Typography variant="textSm" style={styles.inputLabel}>
-              Last name
+              {t('profile.lastName')}
             </Typography>
             <Input
               value={formData.last_name}
               onChangeText={(value) => handleInputChange('last_name', value)}
-              placeholder="Enter last name"
+              placeholder={t('profile.enterLastName')}
             />
           </View>
 
           <View style={styles.inputContainer}>
             <Typography variant="textSm" style={styles.inputLabel}>
-              Email
+              {t('profile.email')}
             </Typography>
             <Input
               value={formData.email}
               onChangeText={(value) => handleInputChange('email', value)}
-              placeholder="Enter email"
+              placeholder={t('profile.enterEmail')}
               keyboardType="email-address"
               autoCapitalize="none"
             />
@@ -153,7 +157,7 @@ const BasicDetailsScreen = () => {
 
           <View style={styles.phoneSection}>
             <Typography variant="textSm" style={styles.inputLabel}>
-              Phone number
+              {t('auth.phoneNumber')}
             </Typography>
             <View style={styles.phoneContainer}>
               <View style={styles.countryCodeContainer}>
@@ -171,45 +175,45 @@ const BasicDetailsScreen = () => {
 
           <View style={styles.inputContainer}>
             <Typography variant="textSm" style={styles.inputLabel}>
-              Address line 1
+              {t('profile.address')}
             </Typography>
             <Input
               value={formData.address_line_1}
               onChangeText={(value) => handleInputChange('address_line_1', value)}
-              placeholder="Enter address line 1"
+              placeholder={t('profile.enterAddress')}
             />
           </View>
 
           <View style={styles.dropdownContainer}>
             <Typography variant="textSm" style={styles.inputLabel}>
-              State
+              {t('profile.state')}
             </Typography>
             <TouchableOpacity style={styles.dropdown}>
               <Typography variant="textMd" style={styles.dropdownText}>
-                {formData.state || 'Select state'}
+                {formData.state || t('profile.selectState')}
               </Typography>
             </TouchableOpacity>
           </View>
 
           <View style={styles.dropdownContainer}>
             <Typography variant="textSm" style={styles.inputLabel}>
-              City
+              {t('profile.city')}
             </Typography>
             <TouchableOpacity style={styles.dropdown}>
               <Typography variant="textMd" style={styles.dropdownText}>
-                {formData.city || 'Select city'}
+                {formData.city || t('profile.selectCity')}
               </Typography>
             </TouchableOpacity>
           </View>
 
           <View style={styles.inputContainer}>
             <Typography variant="textSm" style={styles.inputLabel}>
-              Pin code
+              {t('profile.pincode')}
             </Typography>
             <Input
               value={formData.postal_code}
               onChangeText={(value) => handleInputChange('postal_code', value)}
-              placeholder="Enter pin code"
+              placeholder={t('profile.enterPincode')}
               keyboardType="numeric"
             />
           </View>
@@ -218,7 +222,7 @@ const BasicDetailsScreen = () => {
         {/* Save Button */}
         <View style={styles.buttonContainer}>
           <Button
-            title="Save Profile"
+            title={t('basicDetails.saveProfile')}
             onPress={handleSaveProfile}
             loading={isLoading}
             style={styles.saveButton}

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Switch, Image } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { useGetMe } from '../hooks/useGetMe';
 import Typography from '../components/ui/Typography';
@@ -32,6 +33,7 @@ const ShareEarnIcon = () => <ReferEarnIcon width={20} height={20} />;
 const TermsIcon = () => <TermsPolicyIcon width={20} height={20} />;
 
 const ProfileScreen = () => {
+  const { t } = useTranslation();
   const { logout } = useAuth();
   const { userData } = useGetMe();
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
@@ -129,7 +131,7 @@ const ProfileScreen = () => {
             <BackIcon color={theme.colors.gray[800]} size={24} />
           </TouchableOpacity>
           <Typography variant="displayXs" style={styles.headerTitle}>
-            My Profile
+            {t('profile.myProfile')}
           </Typography>
         </View>
         
@@ -159,30 +161,30 @@ const ProfileScreen = () => {
         {/* Account Details Section */}
         <View style={styles.section}>
           <Typography variant="textSm" style={styles.sectionTitle}>
-            Account Details
+            {t('profile.accountDetails')}
           </Typography>
           
           <ProfileSectionItem
             icon={BasicDetailsIcon}
-            title="Basic Details"
+            title={t('profile.basicDetails')}
             onPress={handleBasicDetails}
           />
           
           <ProfileSectionItem
             icon={DeliveryDetailsIcon}
-            title="Delivery Details"
+            title={t('profile.deliveryDetails')}
             onPress={handleDeliveryDetails}
           />
           
           <ProfileSectionItem
             icon={FarmDetailsIcon}
-            title="Farm Details"
+            title={t('profile.farmDetails')}
             onPress={handleFarmDetails}
           />
           
           <ProfileSectionItem
             icon={CropDetailsIcon}
-            title="Crop Details"
+            title={t('profile.cropDetails')}
             onPress={handleCropDetails}
           />
         </View>
@@ -190,12 +192,12 @@ const ProfileScreen = () => {
         {/* App Settings Section */}
         <View style={styles.section}>
           <Typography variant="textSm" style={styles.sectionTitle}>
-            App Settings
+            {t('profile.appSettings')}
           </Typography>
           
           <ProfileSectionItem
             icon={NotificationsIcon}
-            title="Notifications"
+            title={t('profile.notifications')}
             onPress={() => {}}
             showArrow={false}
             showToggle={true}
@@ -205,25 +207,25 @@ const ProfileScreen = () => {
           
           <ProfileSectionItem
             icon={LanguageIconComponent}
-            title="Change App Language"
+            title={t('profile.changeAppLanguage')}
             onPress={handleLanguageChange}
           />
           
           <ProfileSectionItem
             icon={HelpSupportIconComponent}
-            title="Help and support"
+            title={t('profile.helpAndSupportTitle')}
             onPress={handleHelpSupport}
           />
           
           <ProfileSectionItem
             icon={ShareEarnIcon}
-            title="Refer and Earn"
+            title={t('profile.shareAndEarn')}
             onPress={handleShareEarn}
           />
           
           <ProfileSectionItem
             icon={TermsIcon}
-            title="Terms and Policies"
+            title={t('profile.termsAndPolicies')}
             onPress={handleTermsPolicies}
           />
         </View>
@@ -232,7 +234,7 @@ const ProfileScreen = () => {
         <View style={styles.logoutSection}>
           <ProfileSectionItem
             icon={() => <LogoutIcon color={theme.colors.error[600]} size={20} />}
-            title="Log Out"
+            title={t('profile.logOut')}
             onPress={logout}
             showArrow={false}
             textColor={theme.colors.error[600]}

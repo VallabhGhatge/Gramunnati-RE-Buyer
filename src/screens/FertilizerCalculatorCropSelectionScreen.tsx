@@ -9,6 +9,7 @@ import {
   ImageSourcePropType,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import Typography from '../components/ui/Typography';
 import theme from '../theme';
@@ -17,6 +18,7 @@ import { useGetCropsQuery } from '../redux/apis/auth.api';
 import BackIcon from '../assets/icons/BackIcon';
 
 const FertilizerCalculatorCropSelectionScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
 
   const handleCropSelect = (crop: any) => {
@@ -60,17 +62,17 @@ const FertilizerCalculatorCropSelectionScreen = () => {
             <BackIcon color={theme.colors.gray[700]} />
           </TouchableOpacity>
           <Typography variant="displayXs" style={styles.headerTitle}>
-            Fertilizer Calculator
+            {t('features.fertilizerCalculator')}
           </Typography>
         </View>
       </View>
 
       <View style={styles.content}>
         <Typography variant="textLg" style={styles.sectionTitle}>
-          Choose a crop
+          {t('features.chooseACrop')}
         </Typography>
         <Typography variant="textSm" style={styles.sectionDescription}>
-          Choose the crop you want to calculate fertilizer for
+          {t('features.chooseCropDescription')}
         </Typography>
 
         <View style={styles.cropsGrid}>

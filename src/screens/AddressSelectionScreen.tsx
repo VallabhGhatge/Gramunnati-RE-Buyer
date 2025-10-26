@@ -9,6 +9,7 @@ import {
   RefreshControl
 } from 'react-native';
 import { SafeAreaView as SafeAreaViewProvider } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import Typography from '../components/ui/Typography';
 import theme from '../theme';
 import BackIcon from '../assets/icons/BackIcon';
@@ -24,6 +25,7 @@ interface AddressSelectionScreenProps {
 }
 
 const AddressSelectionScreen: React.FC<AddressSelectionScreenProps> = ({ navigation, route }) => {
+  const { t } = useTranslation();
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [statusVisible, setStatusVisible] = useState(false);
@@ -50,8 +52,8 @@ const AddressSelectionScreen: React.FC<AddressSelectionScreenProps> = ({ navigat
   const handleContinue = () => {
     if (!selectedAddressId) {
       setStatusVariant('error');
-      setStatusTitle('Please select an address');
-      setStatusDescription('You need to select an address to continue.');
+      setStatusTitle(t('deliveryDetails.pleaseSelectAddress'));
+      setStatusDescription(t('addressSelection.needToSelectAddress'));
       setStatusVisible(true);
       return;
     }
@@ -105,7 +107,7 @@ const AddressSelectionScreen: React.FC<AddressSelectionScreenProps> = ({ navigat
               {address.isDefault && (
                 <View style={styles.defaultTag}>
                   <Typography variant="textXs" style={styles.defaultTagText}>
-                    Default
+                    {t('deliveryDetails.default')}
                   </Typography>
                 </View>
               )}
@@ -123,10 +125,10 @@ const AddressSelectionScreen: React.FC<AddressSelectionScreenProps> = ({ navigat
   const renderEmptyState = () => (
     <View style={styles.emptyContainer}>
       <Typography variant="textLg" style={styles.emptyTitle}>
-        No addresses found
+        {t('addressSelection.noAddressesFound')}
       </Typography>
       <Typography variant="textSm" style={styles.emptySubtitle}>
-        Add your first address to continue
+        {t('addressSelection.addFirstAddress')}
       </Typography>
     </View>
   );
@@ -139,12 +141,12 @@ const AddressSelectionScreen: React.FC<AddressSelectionScreenProps> = ({ navigat
             <BackIcon />
           </TouchableOpacity>
           <Typography variant="textLg" style={styles.headerTitle}>
-            Address
+            {t('newAddress.address')}
           </Typography>
           <View style={styles.headerRight} />
         </View>
         <View style={styles.loadingContainer}>
-          <Typography variant="textLg">Loading addresses...</Typography>
+          <Typography variant="textLg">{t('deliveryDetails.loadingAddresses')}</Typography>
         </View>
       </SafeAreaViewProvider>
     );
@@ -158,7 +160,7 @@ const AddressSelectionScreen: React.FC<AddressSelectionScreenProps> = ({ navigat
           <BackIcon />
         </TouchableOpacity>
         <Typography variant="displayXs" style={styles.headerTitle}>
-          Address
+          {t('newAddress.address')}
         </Typography>
         <View style={styles.headerRight} />
       </View>
@@ -171,7 +173,7 @@ const AddressSelectionScreen: React.FC<AddressSelectionScreenProps> = ({ navigat
       >
         <View style={styles.content}>
           <Typography variant="textMd" style={styles.sectionTitle}>
-            Saved Address
+            {t('deliveryDetails.savedAddress')}
           </Typography>
           
           {addresses.length === 0 ? (
@@ -193,7 +195,7 @@ const AddressSelectionScreen: React.FC<AddressSelectionScreenProps> = ({ navigat
               Add New Address
             </Typography>
           </TouchableOpacity> */}
-          <Button variant='outline' title='Add New Address' onPress={handleAddNewAddress} startIcon={<PlusIcon/>}>
+          <Button variant='outline' title={t('deliveryDetails.addNewAddress')} onPress={handleAddNewAddress} startIcon={<PlusIcon/>}>
 
           </Button>
         </View>
@@ -203,7 +205,7 @@ const AddressSelectionScreen: React.FC<AddressSelectionScreenProps> = ({ navigat
       <View style={styles.bottomContainer}>
         <Button
           variant="primary"
-          title={route.params?.fromProfile ? "Done" : "Select Address"}
+          title={route.params?.fromProfile ? t('addressSelection.done') : t('addressSelection.selectAddress')}
           onPress={handleContinue}
           disabled={!selectedAddressId}
         />
@@ -214,7 +216,7 @@ const AddressSelectionScreen: React.FC<AddressSelectionScreenProps> = ({ navigat
         variant={statusVariant}
         title={statusTitle}
         description={statusDescription}
-        primaryText={'OK'}
+        primaryText={t('common.ok')}
         onPrimary={() => setStatusVisible(false)}
         onClose={() => setStatusVisible(false)}
       />

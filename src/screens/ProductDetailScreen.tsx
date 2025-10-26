@@ -7,7 +7,8 @@ import {
   TouchableOpacity, 
   Image, 
   Dimensions,
-  SafeAreaView
+  SafeAreaView,
+  FlatList
 } from 'react-native';
 import { SafeAreaView as SafeAreaViewProvider } from 'react-native-safe-area-context';
 import Typography from '../components/ui/Typography';
@@ -15,9 +16,10 @@ import theme from '../theme';
 import BackIcon from '../assets/icons/BackIcon';
 import HeartIcon from '../assets/icons/HeartIcon';
 import BagIcon from '../assets/icons/BagIcon';
-import { useGetProductDetailQuery, useAddToCartMutation } from '../redux/apis/auth.api';
+import { useGetProductDetailQuery, useAddToCartMutation, useAddToWishlistMutation, useRemoveFromWishlistMutation } from '../redux/apis/auth.api';
 import { useDispatch, useSelector } from 'react-redux';
 import { addCartItem } from '../redux/slices/cart.slice';
+import { addWishlistItem, removeWishlistItem } from '../redux/slices/wishlist.slice';
 import { RootState } from '../redux/store';
 import StatusModal from '../components/common/StatusModal';
 
@@ -50,17 +52,84 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
   });
 
   const [addToCart, { isLoading: isAddingToCart }] = useAddToCartMutation();
+  const [addToWishlist] = useAddToWishlistMutation();
+  const [removeFromWishlist] = useRemoveFromWishlistMutation();
   
   // const totalItems = useSelector((state: RootState) => state.cart.totalItems);
   const cartItems = useSelector((state: RootState) => state.cart.items);
+  const { items: wishlistItems } = useSelector((state: RootState) => state.wishlist);
 
   const product = productData?.r?.data;
   const images = product?.variantFiles || [];
   const otherVariants = product?.product.variants || [];
+  
+  const isInWishlist = wishlistItems.some(item => item.variantId === selectedVariantId);
 
   const handleVariantChange = (newVariantId: number) => {
     setSelectedVariantId(newVariantId);
     setCurrentImageIndex(0);
+  };
+
+  const handleWishlistToggle = async () => {
+    try {
+      if (isInWishlist) {
+        await removeFromWishlist(selectedVariantId).unwrap();
+        dispatch(removeWishlistItem(selectedVariantId));
+        setStatusVariant('success');
+        setStatusTitle('Removed from Wishlist');
+        setStatusDescription('Item has been removed from your wishlist');
+      } else {
+        const result = await addToWishlist(selectedVariantId).unwrap();
+        // Create wishlist item structure
+        const wishlistItem = {
+          id: result.r.data.id,
+          userId: result.r.data.userId,
+          variantId: result.r.data.variantId,
+          createdAt: result.r.data.createdAt,
+          createdBy: result.r.data.createdBy,
+          variant: {
+            id: selectedVariantId,
+            variantName: product?.variantName || '',
+            description: product?.description || '',
+            stock: product?.stock || 0,
+            tags: product?.tags || [],
+            productId: product?.productId || 0,
+            createdAt: product?.createdAt || '',
+            updatedAt: product?.updatedAt || '',
+            isActive: product?.isActive || true,
+            status: product?.status || 'ACTIVE',
+            price: product?.price || 0,
+            product: {
+              id: product?.product.id || 0,
+              productName: product?.product.productName || '',
+              category: product?.product.category || '',
+              status: 'ACTIVE',
+              isActive: true,
+              sellerId: 0,
+              createdAt: '',
+              updatedAt: '',
+              uploadedAt: '',
+              uploadedBy: '',
+              deactivationInfo: null,
+              rejectionInfo: null,
+              productMasterId: product?.product.id || 0,
+            },
+            variantFiles: product?.variantFiles || [],
+          },
+        };
+        dispatch(addWishlistItem(wishlistItem));
+        setStatusVariant('success');
+        setStatusTitle('Added to Wishlist');
+        setStatusDescription('Item has been added to your wishlist');
+      }
+      setStatusVisible(true);
+    } catch (error) {
+      console.error('Error toggling wishlist:', error);
+      setStatusVariant('error');
+      setStatusTitle('Error');
+      setStatusDescription('Failed to update wishlist');
+      setStatusVisible(true);
+    }
   };
 
   const handleAddToCart = async () => {
@@ -246,8 +315,8 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
           <BackIcon />
         </TouchableOpacity>
         <View style={styles.headerRight}>
-          <TouchableOpacity style={styles.headerIcon}>
-            <HeartIcon />
+          <TouchableOpacity style={styles.headerIcon} onPress={handleWishlistToggle}>
+            <HeartIcon color={isInWishlist ? '#FF4444' : theme.colors.gray[500]} filled={isInWishlist} />
           </TouchableOpacity>
           <TouchableOpacity style={styles.headerIcon} onPress={() => navigation.navigate('Bag')}>
             <BagIcon />
@@ -265,23 +334,39 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* Product Image Section */}
         <View style={styles.imageSection}>
-          <Image
-            source={{ uri: images[currentImageIndex]?.url }}
-            style={styles.productImage}
-            resizeMode="contain"
+          <FlatList
+            data={images}
+            keyExtractor={(_, index) => String(index)}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(event) => {
+              const { contentOffset, layoutMeasurement } = event.nativeEvent;
+              const index = Math.round(contentOffset.x / layoutMeasurement.width);
+              if (index !== currentImageIndex) setCurrentImageIndex(index);
+            }}
+            renderItem={({ item }) => (
+              <View style={styles.imageSlide}>
+                <Image
+                  source={{ uri: item?.url }}
+                  style={styles.productImage}
+                  resizeMode="contain"
+                />
+              </View>
+            )}
           />
           {renderImageDots()}
-          
+
           {/* Image Action Buttons */}
           <View style={styles.imageActions}>
-            <TouchableOpacity style={styles.imageActionButton}>
-              <HeartIcon />
+            <TouchableOpacity style={styles.imageActionButton} onPress={handleWishlistToggle}>
+              <HeartIcon color={isInWishlist ? '#FF4444' : theme.colors.gray[500]} filled={isInWishlist} />
             </TouchableOpacity>
             <TouchableOpacity style={styles.imageActionButton}>
               {/* Share icon would go here */}
             </TouchableOpacity>
           </View>
-          
+
           <TouchableOpacity style={styles.fullscreenButton}>
             {/* Fullscreen icon would go here */}
           </TouchableOpacity>
@@ -437,6 +522,10 @@ const styles = StyleSheet.create({
     top: 20,
     right: 20,
     gap: 8,
+  },
+  imageSlide: {
+    width: width,
+    alignItems: 'center',
   },
   imageActionButton: {
     width: 32,

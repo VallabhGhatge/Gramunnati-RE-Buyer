@@ -1,6 +1,7 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { storage } from '../../hooks/useMMKVStorage';
 import { getTrackingId, getDeviceId } from '../../utils/device';
+import { ComplaintsListResponse, CreateComplaintRequest, CreateComplaintResponse } from '../../types/complaint.type';
 
 // Types for request and response
 interface RequestMetadata {
@@ -450,6 +451,147 @@ interface OrderDetailResponse extends BaseResponse {
   };
 }
 
+// Wishlist related interfaces
+interface WishlistItem {
+  id: number;
+  userId: number;
+  variantId: number;
+  createdAt: string;
+  createdBy: string | null;
+  variant: {
+    id: number;
+    variantName: string;
+    description: string;
+    stock: number;
+    tags: string[];
+    productId: number;
+    createdAt: string;
+    updatedAt: string;
+    isActive: boolean;
+    status: string;
+    price: number;
+    product: {
+      id: number;
+      productName: string;
+      category: string;
+      status: string;
+      isActive: boolean;
+      sellerId: number;
+      createdAt: string;
+      updatedAt: string;
+      uploadedAt: string;
+      uploadedBy: string;
+      deactivationInfo: string | null;
+      rejectionInfo: string | null;
+      productMasterId: number;
+    };
+    variantFiles: Array<{
+      id: number;
+      url: string;
+      variantId: number;
+      uploadedAt: string;
+    }>;
+  };
+}
+
+interface GetWishlistResponse extends BaseResponse {
+  r: {
+    data: WishlistItem[];
+  };
+}
+
+interface AddToWishlistRequest {
+  md: RequestMetadata;
+  r: {
+    variantId: number;
+  };
+}
+
+interface AddToWishlistResponse extends BaseResponse {
+  r: {
+    data: {
+      id: number;
+      userId: number;
+      variantId: number;
+      createdAt: string;
+      createdBy: string | null;
+    };
+  };
+}
+
+interface RemoveFromWishlistResponse extends BaseResponse {
+  r: {
+    data: {
+      id: number;
+      userId: number;
+      variantId: number;
+      createdAt: string;
+      createdBy: string | null;
+    };
+  };
+}
+
+interface ClearWishlistResponse extends BaseResponse {
+  r: {
+    data: {
+      count: number;
+    };
+  };
+}
+
+// Get Me related interfaces
+interface BasicDetails {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  address: {
+    recipientName: string;
+    addressLine1: string;
+    addressLine2: string | null;
+    city: string;
+    state: string;
+    country: string;
+    postalCode: string;
+    phone: string;
+    district: string | null;
+    village: string | null;
+  };
+}
+
+interface DeliveryDetails {
+  nickname: string;
+  fullAddress: string;
+  latitude: number | null;
+  longitude: number | null;
+  isDefault: boolean;
+}
+
+interface CropDetail {
+  id: number;
+  name: string;
+  image_url: string;
+  selectedAt: string;
+}
+
+interface LanguageDetails {
+  selectedLanguage: string;
+}
+
+interface NotificationDetails {}
+
+interface GetMeResponse extends BaseResponse {
+  r: {
+    data: {
+      basicDetails: BasicDetails;
+      deliveryDetails: DeliveryDetails;
+      cropDetails: CropDetail[];
+      language: LanguageDetails;
+      notification: NotificationDetails;
+    };
+  };
+}
+
 // Helper to generate tracking ID
 const generateTrackingId = () => {
   const timestamp = Date.now();
@@ -468,7 +610,7 @@ const getBaseRequest = () => ({
 export const authApi = createApi({
   reducerPath: 'authApi',
   baseQuery: fetchBaseQuery({
-    baseUrl: 'http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000',
+    baseUrl: 'http://13.233.246.102:3000',
     prepareHeaders: (headers) => {
       const token = storage.getString('accessToken');
       if (token) {
@@ -678,7 +820,7 @@ export const authApi = createApi({
       query: (pincode) => {
         console.log('🔵 Check Pincode Serviceability Request:', pincode);
         return {
-          url: `http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000/pincodes/${pincode}/check`,
+          url: `http://13.233.246.102:3000/pincodes/${pincode}/check`,
           method: 'GET',
           headers: {
             'accept': '*/*',
@@ -699,7 +841,7 @@ export const authApi = createApi({
       query: (pincode) => {
         console.log('🔵 Get Pincode Details Request:', pincode);
         return {
-          url: `http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000/pincodes/${pincode}/validate`,
+          url: `http://13.233.246.102:3000/pincodes/${pincode}/validate`,
           method: 'GET',
           headers: {
             'accept': '*/*',
@@ -753,7 +895,7 @@ export const authApi = createApi({
 
     getProductDetail: builder.query<ProductDetailResponse, { productId: number; variantId: number }>({
       query: ({ productId, variantId }) => {
-        const url = `http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000/buyer/product-management/${productId}/variant/${variantId}`;
+        const url = `http://13.233.246.102:3000/buyer/product-management/${productId}/variant/${variantId}`;
         console.log('🔵 Get Product Detail Request:', url);
         return {
           url,
@@ -801,7 +943,7 @@ export const authApi = createApi({
 
     getCart: builder.query<GetCartResponse, void>({
       query: () => ({
-        url: 'http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000/buyer/my-bag/cart-summary',
+        url: 'http://13.233.246.102:3000/buyer/my-bag/cart-summary',
         method: 'GET',
       }),
       async onQueryStarted(_, { queryFulfilled }) {
@@ -961,6 +1103,136 @@ export const authApi = createApi({
         }
       },
     }),
+
+    // Wishlist API endpoints
+    getWishlist: builder.query<GetWishlistResponse, void>({
+      query: () => ({
+        url: '/buyer/wishlist/list',
+        method: 'GET',
+      }),
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Wishlist Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Wishlist Error:', error);
+        }
+      },
+    }),
+
+    addToWishlist: builder.mutation<AddToWishlistResponse, number>({
+      query: (variantId) => {
+        const request: AddToWishlistRequest = {
+          ...getBaseRequest(),
+          r: {
+            variantId,
+          },
+        };
+        console.log('🔵 Add to Wishlist Request:', JSON.stringify(request, null, 2));
+        return {
+          url: '/buyer/wishlist/add',
+          method: 'POST',
+          body: request,
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Add to Wishlist Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Add to Wishlist Error:', error);
+        }
+      },
+    }),
+
+    removeFromWishlist: builder.mutation<RemoveFromWishlistResponse, number>({
+      query: (variantId) => {
+        console.log('🔵 Remove from Wishlist Request:', variantId);
+        return {
+          url: `/buyer/wishlist/remove/${variantId}`,
+          method: 'DELETE',
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Remove from Wishlist Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Remove from Wishlist Error:', error);
+        }
+      },
+    }),
+
+    clearWishlist: builder.mutation<ClearWishlistResponse, void>({
+      query: () => {
+        console.log('🔵 Clear Wishlist Request');
+        return {
+          url: '/buyer/wishlist/clear',
+          method: 'DELETE',
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Clear Wishlist Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Clear Wishlist Error:', error);
+        }
+      },
+    }),
+
+    getMe: builder.query<GetMeResponse, void>({
+      query: () => ({
+        url: '/buyer/me',
+        method: 'GET',
+      }),
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Me Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Me Error:', error);
+        }
+      },
+    }),
+
+    // Complaint API endpoints
+    getComplaints: builder.query<ComplaintsListResponse, void>({
+      query: () => ({
+        url: '/buyer/complaints',
+        method: 'GET',
+      }),
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Complaints Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Complaints Error:', error);
+        }
+      },
+    }),
+
+    createComplaint: builder.mutation<CreateComplaintResponse, Omit<CreateComplaintRequest['r'], 'md'>>({
+      query: (complaintData) => {
+        const request: CreateComplaintRequest = {
+          r: complaintData,
+        };
+        console.log('🔵 Create Complaint Request:', JSON.stringify(request, null, 2));
+        return {
+          url: '/buyer/complaints',
+          method: 'PATCH',
+          body: request,
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Create Complaint Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Create Complaint Error:', error);
+        }
+      },
+    }),
   }),
 });
 
@@ -993,5 +1265,15 @@ export const {
   useGetOrdersQuery,
   useLazyGetOrdersQuery,
   useGetOrderDetailQuery,
-  useLazyGetOrderDetailQuery
+  useLazyGetOrderDetailQuery,
+  useGetWishlistQuery,
+  useLazyGetWishlistQuery,
+  useAddToWishlistMutation,
+  useRemoveFromWishlistMutation,
+  useClearWishlistMutation,
+  useGetMeQuery,
+  useLazyGetMeQuery,
+  useGetComplaintsQuery,
+  useLazyGetComplaintsQuery,
+  useCreateComplaintMutation
 } = authApi;

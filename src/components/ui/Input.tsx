@@ -22,6 +22,7 @@ type InputProps = {
   keyboardType?: 'default' | 'numeric' | 'email-address' | 'phone-pad';
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   startIcon?: React.ReactNode;
+  endIcon?: React.ReactNode;
 };
 
 const Input: React.FC<InputProps> = ({
@@ -41,6 +42,7 @@ const Input: React.FC<InputProps> = ({
   keyboardType,
   autoCapitalize,
   startIcon,
+  endIcon
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState<Country>(() => {
@@ -252,6 +254,11 @@ const Input: React.FC<InputProps> = ({
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
         />
+        {endIcon && (
+          <View style={styles.endIconContainer}>
+            {endIcon}
+          </View>
+        )}
       </View>
       {error && (
         <Typography variant="textXs" style={styles.errorText}>
@@ -355,6 +362,9 @@ const styles = StyleSheet.create({
   },
   startIconContainer: {
     marginRight: 8,
+  },
+  endIconContainer: {
+    marginLeft: 8,
   },
   textInput: {
     flex: 1,

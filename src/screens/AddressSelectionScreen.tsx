@@ -56,11 +56,17 @@ const AddressSelectionScreen: React.FC<AddressSelectionScreenProps> = ({ navigat
       return;
     }
 
-    // Navigate to payment screen with selected address
-    navigation.navigate('PaymentScreen', { 
-      selectedAddressId,
-      cartSummary: route.params?.cartSummary 
-    });
+    // Check if this is from profile flow (DeliveryDetailsScreen)
+    if (route.params?.fromProfile) {
+      // Just go back to delivery details screen
+      navigation.goBack();
+    } else {
+      // Navigate to payment screen with selected address (order flow)
+      navigation.navigate('PaymentScreen', { 
+        selectedAddressId,
+        cartSummary: route.params?.cartSummary 
+      });
+    }
   };
 
   const handleAddNewAddress = () => {
@@ -197,7 +203,7 @@ const AddressSelectionScreen: React.FC<AddressSelectionScreenProps> = ({ navigat
       <View style={styles.bottomContainer}>
         <Button
           variant="primary"
-          title="Select Address"
+          title={route.params?.fromProfile ? "Done" : "Select Address"}
           onPress={handleContinue}
           disabled={!selectedAddressId}
         />

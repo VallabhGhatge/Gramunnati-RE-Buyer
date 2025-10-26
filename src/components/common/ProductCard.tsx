@@ -1,5 +1,9 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity, Image, Dimensions } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Image, Dimensions, Alert } from 'react-native';
+import { useSelector, useDispatch } from 'react-redux';
+import { RootState } from '../../redux/store';
+import { useAddToWishlistMutation, useRemoveFromWishlistMutation } from '../../redux/apis/auth.api';
+import { addWishlistItem, removeWishlistItem } from '../../redux/slices/wishlist.slice';
 import Typography from '../ui/Typography';
 import theme from '../../theme';
 import HeartIcon from '../../assets/icons/HeartIcon';
@@ -20,6 +24,7 @@ interface ProductCardProps {
   onPress?: () => void;
   addToCartButton?: boolean;
   onPressAddToCart?: () => void;
+  showWishlistButton?: boolean;
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({
@@ -32,8 +37,70 @@ const ProductCard: React.FC<ProductCardProps> = ({
   variantId,
   onPress,
   addToCartButton = false,
-  onPressAddToCart
+  onPressAddToCart,
+  showWishlistButton = true
 }) => {
+  const dispatch = useDispatch();
+  const { items: wishlistItems } = useSelector((state: RootState) => state.wishlist);
+  const [addToWishlist] = useAddToWishlistMutation();
+  const [removeFromWishlist] = useRemoveFromWishlistMutation();
+
+  const isInWishlist = variantId ? wishlistItems.some(item => item.variantId === variantId) : false;
+
+  const handleWishlistToggle = async () => {
+    if (!variantId) return;
+
+    try {
+      if (isInWishlist) {
+        await removeFromWishlist(variantId).unwrap();
+        dispatch(removeWishlistItem(variantId));
+      } else {
+        const result = await addToWishlist(variantId).unwrap();
+        // Note: The API response structure might need adjustment based on actual response
+        // For now, we'll create a mock wishlist item structure
+        const wishlistItem = {
+          id: result.r.data.id,
+          userId: result.r.data.userId,
+          variantId: result.r.data.variantId,
+          createdAt: result.r.data.createdAt,
+          createdBy: result.r.data.createdBy,
+          variant: {
+            id: variantId,
+            variantName: title,
+            description: '',
+            stock: 0,
+            tags: [],
+            productId: productId || 0,
+            createdAt: '',
+            updatedAt: '',
+            isActive: true,
+            status: 'ACTIVE',
+            price: parseFloat(price.replace('₹', '').replace(',', '')),
+            product: {
+              id: productId || 0,
+              productName: title,
+              category: category || '',
+              status: 'ACTIVE',
+              isActive: true,
+              sellerId: 0,
+              createdAt: '',
+              updatedAt: '',
+              uploadedAt: '',
+              uploadedBy: '',
+              deactivationInfo: null,
+              rejectionInfo: null,
+              productMasterId: productId || 0,
+            },
+            variantFiles: image ? [{ id: 0, url: image, variantId, uploadedAt: '' }] : [],
+          },
+        };
+        dispatch(addWishlistItem(wishlistItem));
+      }
+    } catch (error) {
+      console.error('Error toggling wishlist:', error);
+      Alert.alert('Error', 'Failed to update wishlist');
+    }
+  };
   return (
     <View style={styles.parentCard}>
       <TouchableOpacity
@@ -51,9 +118,17 @@ const ProductCard: React.FC<ProductCardProps> = ({
             style={styles.productImage}
             resizeMode="cover"
           />
-          <TouchableOpacity style={styles.heartIcon}>
-            <HeartIcon color={theme.colors.gray[500]} />
-          </TouchableOpacity>
+          {showWishlistButton && (
+            <TouchableOpacity 
+              style={styles.heartIcon}
+              onPress={handleWishlistToggle}
+            >
+              <HeartIcon 
+                color={isInWishlist ? '#FF4444' : theme.colors.gray[500]} 
+                filled={isInWishlist}
+              />
+            </TouchableOpacity>
+          )}
         </View>
         <View style={styles.productInfo}>
           <Typography variant="textSm" style={styles.productName} numberOfLines={2}>

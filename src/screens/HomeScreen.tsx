@@ -14,6 +14,8 @@ import AgriAssistantIcon from '../assets/icons/AgriAssistantIcon';
 import FertilizerCalculatorIcon from '../assets/icons/FertilizerCalculatorIcon';
 import { useNavigation } from '@react-navigation/native';
 import { useGetCropsQuery, useGetProductsQuery } from '../redux/apis/auth.api';
+import { useSelector } from 'react-redux';
+import { RootState } from '../redux/store';
 import Coconut from '../assets/images/Coconut.png';
 import ProductCard from '../components/common/ProductCard';
 const posterImageSource = require('../assets/images/Poster1.png');
@@ -55,6 +57,7 @@ const HomeScreen = () => {
     limit: 4,
     productCategory: selectedCategory === 'All' ? undefined : selectedCategory
   });
+  const { items: wishlistItems } = useSelector((state: RootState) => state.wishlist);
 
   const renderPoster = ({ item, index }: { item: any; index: number }) => (
     <View style={[styles.posterCard, { width: posterWidth, backgroundColor: item.backgroundColor }]}>
@@ -98,7 +101,27 @@ const HomeScreen = () => {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, }}>
               <Logo1 height={40} width={40} />
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, }}>
-                <HeartIcon />
+                <TouchableOpacity onPress={() => (navigation as any).navigate('Wishlist')} style={{ position: 'relative' }}>
+                  <HeartIcon />
+                  {wishlistItems.length > 0 && (
+                    <View style={{
+                      position: 'absolute',
+                      top: -6,
+                      right: -6,
+                      backgroundColor: '#FF4444',
+                      borderRadius: 10,
+                      minWidth: 20,
+                      height: 20,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      paddingHorizontal: 4,
+                    }}>
+                      <Typography variant="textXs" style={{ color: 'white', fontSize: 10, fontWeight: 'bold' }}>
+                        {wishlistItems.length}
+                      </Typography>
+                    </View>
+                  )}
+                </TouchableOpacity>
                 <WalletIcon />
               </View>
             </View>
@@ -178,7 +201,7 @@ const HomeScreen = () => {
 
                 <TouchableOpacity
                   style={styles.cropToolItem}
-                  onPress={() => navigation.navigate('FertilizerCalculator' as never)}
+                  onPress={() => navigation.navigate('FertilizerCalculatorCropSelection' as never)}
                   activeOpacity={0.7}
                 >
                   <View style={styles.cropToolIconContainer}>

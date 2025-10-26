@@ -14,13 +14,24 @@ import CropCareScreen from '../screens/CropCareScreen';
 import CropProtectionScreen from '../screens/CropProtectionScreen';
 import AgriAssistantScreen from '../screens/AgriAssistantScreen';
 import FertilizerCalculatorScreen from '../screens/FertilizerCalculatorScreen';
+import FertilizerCalculatorCropSelectionScreen from '../screens/FertilizerCalculatorCropSelectionScreen';
 import ProductListingsScreen from '../screens/ProductListingsScreen';
 import ProductDetailScreen from '../screens/ProductDetailScreen';
 import AddressSelectionScreen from '../screens/AddressSelectionScreen';
 import NewAddressScreen from '../screens/NewAddressScreen';
 import PaymentScreen from '../screens/PaymentScreen';
 import OrderDetailScreen from '../screens/OrderDetailScreen';
+import WishlistScreen from '../screens/WishlistScreen';
+import BasicDetailsScreen from '../screens/BasicDetailsScreen';
+import DeliveryDetailsScreen from '../screens/DeliveryDetailsScreen';
+import CropDetailsScreen from '../screens/CropDetailsScreen';
+import LanguageSettingsScreen from '../screens/LanguageSettingsScreen';
+import HelpAndSupportScreen from '../screens/HelpAndSupport';
+import RaiseComplaintScreen from '../screens/RaiseComplaintScreen';
 import { useGetOnboardingStatusQuery } from '../redux/apis/auth.api';
+import { useGetWeatherByCoordinatesQuery } from '../redux/apis/weather.api';
+import { useSelector } from 'react-redux';
+import { RootState } from '../redux/store';
 import HomeIcon from '../assets/icons/HomeIcon';
 import OrderIcon from '../assets/icons/OrderIcon';
 import BagIcon from '../assets/icons/BagIcon';
@@ -38,6 +49,12 @@ const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+  const { currentLocation } = useSelector((state: RootState) => state.weather);
+  
+  const { data: weatherData } = useGetWeatherByCoordinatesQuery(currentLocation!, {
+    skip: !currentLocation,
+  });
+
   return (
     <View style={styles.tabBarContainer}>
       {state.routes.map((route, index) => {
@@ -75,7 +92,9 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                     start={{ x: 0.8, y: 0 }}
                     end={{ x: 1, y: 1 }}
                   >
-                    <Typography variant="displayXs" style={styles.centerTemp}>29°</Typography>
+                    <Typography variant="displayXs" style={styles.centerTemp}>
+                      {weatherData?.current.temperature || '--'}°
+                    </Typography>
                   </LinearGradient>
                 </LinearGradient>
                 <Typography variant="textXs" style={[styles.tabLabel, isFocused && styles.focusedLabel, {bottom: 6, marginTop: 4, textDecorationLine: 'underline' }]}>Temp.Today</Typography>
@@ -122,9 +141,11 @@ function HomeStack() {
       <Stack.Screen name="CropCare" component={CropCareScreen} />
       <Stack.Screen name="CropProtection" component={CropProtectionScreen} />
       <Stack.Screen name="AgriAssistant" component={AgriAssistantScreen} />
+      <Stack.Screen name="FertilizerCalculatorCropSelection" component={FertilizerCalculatorCropSelectionScreen} />
       <Stack.Screen name="FertilizerCalculator" component={FertilizerCalculatorScreen} />
       <Stack.Screen name="ProductListings" component={ProductListingsScreen} />
       <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
+      <Stack.Screen name="Wishlist" component={WishlistScreen} />
     </Stack.Navigator>
   );
 }
@@ -149,6 +170,22 @@ function BagStack() {
   );
 }
 
+function ProfileStack() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="ProfileMain" component={ProfileScreen} />
+      <Stack.Screen name="BasicDetails" component={BasicDetailsScreen} />
+      <Stack.Screen name="DeliveryDetails" component={DeliveryDetailsScreen} />
+      <Stack.Screen name="AddressSelectionScreen" component={AddressSelectionScreen} />
+      <Stack.Screen name="NewAddressScreen" component={NewAddressScreen} />
+      <Stack.Screen name="CropDetails" component={CropDetailsScreen} />
+      <Stack.Screen name="LanguageScreen" component={LanguageSettingsScreen} />
+      <Stack.Screen name="HelpAndSupport" component={HelpAndSupportScreen} />
+      <Stack.Screen name="RaiseComplaint" component={RaiseComplaintScreen} />
+    </Stack.Navigator>
+  );
+}
+
 function TabNavigator() {
   return (
     <Tab.Navigator
@@ -156,11 +193,13 @@ function TabNavigator() {
       tabBar={(props) => {
         const routeName = getFocusedRouteNameFromRoute(props.state.routes[props.state.index]) ?? "";
         // Hide for ProductDetail, OrderDetail and checkout screens
-        if (routeName === "ProductDetail" || 
-            routeName === "OrderDetail" ||
-            routeName === "AddressSelectionScreen" || 
-            routeName === "NewAddressScreen" || 
-            routeName === "PaymentScreen") {
+        if (routeName === "ProductDetail" ||
+          routeName === "OrderDetail" ||
+          routeName === "AddressSelectionScreen" ||
+          routeName === "NewAddressScreen" ||
+          routeName === "PaymentScreen" ||
+          routeName === "FertilizerCalculatorCropSelection" ||
+          routeName === "FertilizerCalculator") {
           return null;
         }
         return <CustomTabBar {...props} />;
@@ -209,7 +248,26 @@ function TabNavigator() {
             tabBarLabel: 'Bag',
           };
         }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: 'Profile' }} />
+      <Tab.Screen name="Profile" component={ProfileStack} options={({ route }) => {
+          const routeName = getFocusedRouteNameFromRoute(route) ?? 'ProfileMain';
+
+          if (routeName === 'BasicDetails' || 
+              routeName === 'DeliveryDetails' || 
+              routeName === 'AddressSelectionScreen' ||
+              routeName === 'NewAddressScreen' ||
+              routeName === 'CropDetails' ||
+              routeName === 'LanguageScreen' ||
+              routeName === 'HelpAndSupport' ||
+              routeName === 'RaiseComplaint') {
+            return {
+              tabBarStyle: { display: 'none' }, // hide on profile sub-screens
+            };
+          }
+
+          return {
+            tabBarLabel: 'Profile',
+          };
+        }} />
     </Tab.Navigator>
   );
 }

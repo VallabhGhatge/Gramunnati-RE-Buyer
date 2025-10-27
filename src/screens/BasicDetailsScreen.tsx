@@ -16,7 +16,7 @@ const BasicDetailsScreen = () => {
   const { t } = useTranslation();
   const { userData, refetch } = useGetMe();
   const [updateProfile, { isLoading }] = useUpdateProfileMutation();
-  
+
   const [formData, setFormData] = useState({
     first_name: '',
     last_name: '',
@@ -25,7 +25,7 @@ const BasicDetailsScreen = () => {
     state: '',
     city: '',
     postal_code: '',
-    selected_language:""
+    selected_language: ""
   });
 
   useEffect(() => {
@@ -78,12 +78,15 @@ const BasicDetailsScreen = () => {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-          <BackIcon color={theme.colors.gray[800]} size={24} />
-        </TouchableOpacity>
-        <Typography variant="displayXs" style={styles.headerTitle}>
-          {t('profile.basicDetails')}
-        </Typography>
+        <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+            <BackIcon color={theme.colors.gray[800]} size={24} />
+          </TouchableOpacity>
+          <Typography variant="displayXs" style={styles.headerTitle}>
+            {t('profile.basicDetails')}
+          </Typography>
+        </View>
+
         <View style={styles.headerRight}>
           <HeartIcon color={theme.colors.gray[600]} size={24} />
           <WalletIcon color={theme.colors.gray[600]} width={24} height={24} />
@@ -101,7 +104,7 @@ const BasicDetailsScreen = () => {
               source={{ uri: 'https://via.placeholder.com/80x80/4B8F29/FFFFFF?text=VP' }} 
               style={styles.profileImage}
             /> */}
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.uploadArea}
               onPress={handleProfilePictureUpload}
               activeOpacity={0.7}
@@ -332,6 +335,7 @@ const styles = StyleSheet.create({
   },
   countryCode: {
     color: theme.colors.gray[700],
+    fontWeight: 500
   },
   phoneInputContainer: {
     flex: 1,
@@ -340,6 +344,7 @@ const styles = StyleSheet.create({
   },
   phoneNumber: {
     color: theme.colors.gray[700],
+    fontWeight: 500
   },
   dropdownContainer: {
     marginBottom: 16,
@@ -354,6 +359,7 @@ const styles = StyleSheet.create({
   },
   dropdownText: {
     color: theme.colors.gray[700],
+    fontWeight: 500
   },
   buttonContainer: {
     marginTop: 32,

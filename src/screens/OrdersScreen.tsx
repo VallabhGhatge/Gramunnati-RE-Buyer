@@ -87,9 +87,9 @@ const OrdersScreen = ({ navigation }: any) => {
     const month = date.toLocaleDateString('en-US', { month: 'short' });
     const year = date.getFullYear();
     const dayWithSuffix = day === 1 || day === 21 || day === 31 ? `${day}st` :
-                         day === 2 || day === 22 ? `${day}nd` :
-                         day === 3 || day === 23 ? `${day}rd` :
-                         `${day}th`;
+      day === 2 || day === 22 ? `${day}nd` :
+        day === 3 || day === 23 ? `${day}rd` :
+          `${day}th`;
     return `${dayWithSuffix} ${month}, ${year}`;
   };
 
@@ -120,7 +120,7 @@ const OrdersScreen = ({ navigation }: any) => {
             <Text style={styles.statusText}>{getStatusLabel(item.status)}</Text>
           </View>
           <Typography variant="textSm" style={styles.productName}>
-          {item.items?.map((it:any) => it?.itemName).filter(Boolean).join(", ") || "Product"}
+            {item.items?.map((it: any) => it?.itemName).filter(Boolean).join(", ") || "Product"}
           </Typography>
           <Typography variant="textXs" style={styles.orderDetails}>
             {getTotalQuantity(item.items)} {t('orders.qty')} | {t('orders.orderId')}: {item.orderNumber} | {formatDate(item.placedAt)}
@@ -145,7 +145,7 @@ const OrdersScreen = ({ navigation }: any) => {
         {t('orders.noOrdersFound')}
       </Typography>
       <Typography variant="textSm" style={styles.emptyStateSubtext}>
-        {selectedFilter === 'all' 
+        {selectedFilter === 'all'
           ? t('orders.noOrdersYet')
           : `${t('orders.no')} ${selectedFilter} ${t('orders.ordersFound')}`
         }
@@ -156,10 +156,10 @@ const OrdersScreen = ({ navigation }: any) => {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#fff" />
-      
+
       {/* Header */}
       <View style={styles.header}>
-        <View style={{flex:1, flexDirection:'row', alignItems:'center'}}>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}>
           <TouchableOpacity style={styles.backButton}>
             <BackIcon color={theme.colors.gray[700]} />
           </TouchableOpacity>
@@ -167,8 +167,8 @@ const OrdersScreen = ({ navigation }: any) => {
             {t('orders.myOrders')}
           </Typography>
         </View>
-        
-        <View style={styles.headerIcons}>
+
+       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, }}>
           <TouchableOpacity style={styles.headerIcon}>
             <HeartIcon color={theme.colors.gray[700]} />
           </TouchableOpacity>
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   headerIcon: {
-    padding: 8,
+    // padding: 8,
   },
   searchContainer: {
     paddingHorizontal: 16,
@@ -279,9 +279,9 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth:1,
+    borderWidth: 1,
     backgroundColor: theme.colors.gray[50],
-    borderColor:theme.colors.gray[200],
+    borderColor: theme.colors.gray[200],
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   },
   searchPlaceholder: {
     color: theme.colors.gray[500],
-    fontWeight:400
+    fontWeight: 400
   },
   filterContainer: {
     paddingVertical: 12,
@@ -340,8 +340,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 12,
     padding: 16,
-    borderWidth:1,
-    borderColor:theme.colors.gray[200]
+    borderWidth: 1,
+    borderColor: theme.colors.gray[200]
   },
   orderCardContent: {
     flexDirection: 'row',
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   orderDetails: {
     color: theme.colors.gray[500],
     marginBottom: 8,
-    fontWeight:'400'
+    fontWeight: '400'
   },
   viewDetailsContainer: {
     flexDirection: 'row',

@@ -150,7 +150,6 @@ function HomeStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="HomeMain" component={HomeScreen} />
-      <Stack.Screen name="CropCare" component={CropCareScreen} />
       <Stack.Screen name="CropCareCropSelection" component={CropCareCropSelectionScreen} />
       <Stack.Screen name="CropCareStages" component={CropCareStagesScreen} />
       <Stack.Screen name="CropCareTasks" component={CropCareTasksScreen} />

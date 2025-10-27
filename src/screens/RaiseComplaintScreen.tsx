@@ -16,9 +16,9 @@ const RaiseComplaintScreen = () => {
   
   const [formData, setFormData] = useState({
     ticketCategory: 'Did not receive refund',
-    orderId: 'O-20240428-0019',
-    paymentId: 'PAY89091',
-    description: 'Did not receive refund for recent order',
+    orderId: '',
+    paymentId: '',
+    description: '',
   });
 
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);

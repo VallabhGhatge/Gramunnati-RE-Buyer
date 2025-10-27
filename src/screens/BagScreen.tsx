@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  ScrollView, 
-  TouchableOpacity, 
-  Image, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Image,
   SafeAreaView,
   Alert,
   RefreshControl
@@ -17,16 +17,16 @@ import Typography from '../components/ui/Typography';
 import theme from '../theme';
 import BackIcon from '../assets/icons/BackIcon';
 import CartIcon from '../assets/icons/CartIcon';
-import { 
-  useGetCartQuery, 
-  useUpdateCartItemMutation, 
-  useRemoveFromCartMutation 
+import {
+  useGetCartQuery,
+  useUpdateCartItemMutation,
+  useRemoveFromCartMutation
 } from '../redux/apis/auth.api';
-import { 
-  setCartItems, 
+import {
+  setCartItems,
   setCartSummary,
-  updateCartItemQuantity, 
-  removeCartItem 
+  updateCartItemQuantity,
+  removeCartItem
 } from '../redux/slices/cart.slice';
 import { RootState } from '../redux/store';
 import Button from '../components/ui/Button';
@@ -41,11 +41,11 @@ const BagScreen = ({ navigation }: any) => {
   const [statusVariant, setStatusVariant] = useState<'success' | 'warning' | 'error'>('success');
   const [statusTitle, setStatusTitle] = useState('');
   const [statusDescription, setStatusDescription] = useState<string | undefined>(undefined);
-  
+
   const { data: cartData, isLoading, refetch } = useGetCartQuery();
   const [updateCartItem, { isLoading: isUpdating }] = useUpdateCartItemMutation();
   const [removeFromCart, { isLoading: isRemoving }] = useRemoveFromCartMutation();
-  
+
   const cartItems = useSelector((state: RootState) => state.cart.items);
   const totalItems = useSelector((state: RootState) => state.cart.totalItems);
   const totalPrice = useSelector((state: RootState) => state.cart.totalPrice);
@@ -70,7 +70,7 @@ const BagScreen = ({ navigation }: any) => {
         imageUrl: item.variant?.files?.[0]?.url || item.product?.files?.[0]?.url || 'https://via.placeholder.com/100'
       }));
       dispatch(setCartItems(transformedItems));
-      
+
       // Set cart summary from API
       dispatch(setCartSummary({
         totalQuantity: cartData.r.data.totalQuantity,
@@ -100,7 +100,7 @@ const BagScreen = ({ navigation }: any) => {
     }
 
     if (newQuantity <= 0) {
-      handleRemoveItem(variantId,cartItem.id);
+      handleRemoveItem(variantId, cartItem.id);
       return;
     }
 
@@ -123,10 +123,10 @@ const BagScreen = ({ navigation }: any) => {
     }
   };
 
-  const handleRemoveItem = async (variantId: number, cartItemId:any) => {
+  const handleRemoveItem = async (variantId: number, cartItemId: any) => {
     const result = await removeFromCart(
-        variantId
-      ).unwrap();
+      variantId
+    ).unwrap();
     dispatch(removeCartItem(cartItemId));
     await refetch();
   };
@@ -145,35 +145,35 @@ const BagScreen = ({ navigation }: any) => {
           ₹{item.price}
         </Typography>
       </View>
-      <View style={{gap:12}}>
+      <View style={{ gap: 12 }}>
         <TouchableOpacity
           style={styles.removeButton}
           onPress={() => handleRemoveItem(item.variantId, item.id)}
           disabled={isRemoving}
         >
-          <Trash2Icon color={'red'} size={18}/>
+          <Trash2Icon color={'red'} size={18} />
         </TouchableOpacity>
-      <View style={styles.quantityControls}>
-        <TouchableOpacity 
-          style={styles.quantityButton}
-          onPress={() => handleQuantityChange(item.variantId, item.quantity - 1)}
-          disabled={isUpdating}
-        >
-          <Typography variant="textLg" style={styles.quantityButtonText}>-</Typography>
-        </TouchableOpacity>
-        <View style={styles.quantityDisplay}>
-          <Typography variant="textMd" style={styles.quantityText}>
-            {item.quantity}
-          </Typography>
+        <View style={styles.quantityControls}>
+          <TouchableOpacity
+            style={styles.quantityButton}
+            onPress={() => handleQuantityChange(item.variantId, item.quantity - 1)}
+            disabled={isUpdating}
+          >
+            <Typography variant="textLg" style={styles.quantityButtonText}>-</Typography>
+          </TouchableOpacity>
+          <View style={styles.quantityDisplay}>
+            <Typography variant="textMd" style={styles.quantityText}>
+              {item.quantity}
+            </Typography>
+          </View>
+          <TouchableOpacity
+            style={styles.quantityButton}
+            onPress={() => handleQuantityChange(item.variantId, item.quantity + 1)}
+            disabled={isUpdating}
+          >
+            <Typography variant="textLg" style={styles.quantityButtonText}>+</Typography>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity 
-          style={styles.quantityButton}
-          onPress={() => handleQuantityChange(item.variantId, item.quantity + 1)}
-          disabled={isUpdating}
-        >
-          <Typography variant="textLg" style={styles.quantityButtonText}>+</Typography>
-        </TouchableOpacity>
-      </View>
       </View>
     </View>
   );
@@ -225,7 +225,7 @@ const BagScreen = ({ navigation }: any) => {
         renderEmptyCart()
       ) : (
         <>
-          <ScrollView 
+          <ScrollView
             style={styles.scrollView}
             refreshControl={
               <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
@@ -256,10 +256,10 @@ const BagScreen = ({ navigation }: any) => {
               <Typography variant="textMd" style={styles.totalPrice}>₹ {shippingFee.toLocaleString()}</Typography>
             </View>
             <View style={[styles.summaryRow, { marginBottom: 16 }]}>
-              <Typography variant="textMd" style={{ fontWeight: '600' }}>{t('bag.total')}</Typography>
-              <Typography variant="textLg" style={{ fontWeight: '700' }}>₹ {total.toLocaleString()}</Typography>
+              <Typography variant="textMd" style={{ color: theme.colors.gray[800], fontWeight: '700' }}>{t('bag.total')}</Typography>
+              <Typography variant="textMd" style={{}}>₹ {total.toLocaleString()}</Typography>
             </View>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.checkoutButton}
               onPress={() => navigation.navigate('AddressSelectionScreen', {
                 cartSummary: {
@@ -278,7 +278,7 @@ const BagScreen = ({ navigation }: any) => {
           </View>
         </>
       )}
-      <StatusModal 
+      <StatusModal
         visible={statusVisible}
         variant={statusVariant}
         title={statusTitle}
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   },
   backButton: {
     padding: 4,
-    marginRight:12
+    marginRight: 12
   },
   headerTitle: {
     fontWeight: '700',
@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
   variantName: {
     color: theme.colors.gray[500],
     marginBottom: 8,
-    fontWeight:400
+    fontWeight: 400
   },
   price: {
     fontWeight: '600',
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   removeButton: {
-    alignItems:'flex-end'
+    alignItems: 'flex-end'
   },
   removeButtonText: {
     color: theme.colors.error[600],
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
   cartSummary: {
     backgroundColor: 'white',
     padding: 16,
-    paddingBottom:16,
+    paddingBottom: 16,
     borderTopWidth: 1,
     borderTopColor: theme.colors.gray[200],
   },
@@ -444,11 +444,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 16,
-    paddingLeft:4
+    paddingLeft: 4
   },
   summaryLabel: {
     color: theme.colors.gray[500],
-    fontWeight:'500'
+    fontWeight: '500'
   },
   totalPrice: {
     fontWeight: '600',
@@ -459,7 +459,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 12,
     alignItems: 'center',
-    marginBottom:22
+    marginBottom: 22
   },
   checkoutButtonText: {
     color: 'white',

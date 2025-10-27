@@ -54,8 +54,8 @@ const HomeScreen = () => {
   const [selectedCategory, setSelectedCategory] = React.useState('All');
   const flatListRef = React.useRef<FlatList>(null);
   const { data, isLoading } = useGetCropsQuery();
-  const { data: productsData, isLoading: productsLoading } = useGetProductsQuery({ 
-    page: 1, 
+  const { data: productsData, isLoading: productsLoading } = useGetProductsQuery({
+    page: 1,
     limit: 4,
     productCategory: selectedCategory === 'All' ? undefined : selectedCategory
   });
@@ -164,7 +164,7 @@ const HomeScreen = () => {
               <View style={styles.cropToolsGrid}>
                 <TouchableOpacity
                   style={styles.cropToolItem}
-                  onPress={() => navigation.navigate('CropCare' as never)}
+                  onPress={() => navigation.navigate('CropCareCropSelection' as never)}
                   activeOpacity={0.7}
                 >
                   <View style={styles.cropToolIconContainer}>
@@ -323,7 +323,7 @@ const HomeScreen = () => {
                   <ProductCard
                     key={`${product.id}-${index}`}
                     title={product.productName}
-                    subtitle2= {`${product.variants.length} Variants`}
+                    subtitle2={`${product.variants.length} Variants`}
                     image={product.variants[0]?.variantFiles?.[0]?.url}
                     price={(() => {
                       if (!product.variants?.length) return "N/A";
@@ -337,9 +337,9 @@ const HomeScreen = () => {
                     category={product.category}
                     productId={product.id}
                     variantId={product.variants[0]?.id}
-                    onPress={() => (navigation as any).navigate('ProductDetail', { 
-                      productId: product.id, 
-                      variantId: product.variants[0]?.id 
+                    onPress={() => (navigation as any).navigate('ProductDetail', {
+                      productId: product.id,
+                      variantId: product.variants[0]?.id
                     })}
                   />
                 ))}
@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: theme.colors.gray[50],
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: theme.colors.gray[200],
   },

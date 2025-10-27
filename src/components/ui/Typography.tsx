@@ -3,43 +3,48 @@ import { Text, TextProps, StyleSheet, TextStyle, Pressable, StyleProp } from 're
 import theme from '../../theme';
 
 type Variant = keyof typeof theme.typography.variants;
+type FontWeight = 'regular' | 'medium' | 'semibold' | 'bold';
 
 type TypographyProps = TextProps & {
   variant?: Variant;
-  fontFamily?: keyof typeof theme.typography.fontFamily;
+  fontFamily?: 'geist' | 'plusJakarta';
+  weight?: FontWeight;
   style?: StyleProp<TextStyle>;
   children: React.ReactNode;
   onPress?: () => void;
 };
 
-const allowedFontWeights = [
-  'normal', 'bold', '100', '200', '300', '400', '500', '600', '700', '800', '900',
-  100, 200, 300, 400, 500, 600, 700, 800, 900
-];
-
 const Typography: React.FC<TypographyProps> = ({
   variant = 'textMd',
   fontFamily = 'geist',
+  weight = 'regular',
   style,
   children,
   onPress,
   ...rest
 }) => {
   const variantStyle = theme.typography.variants[variant] || {};
-  const family = theme.typography.fontFamily[fontFamily] || theme.typography.fontFamily.geist;
-  let fontWeight: TextStyle['fontWeight'] = 'normal';
-  if (
-    typeof variantStyle.fontWeight === 'string' &&
-    allowedFontWeights.includes(variantStyle.fontWeight)
-  ) {
-    fontWeight = variantStyle.fontWeight as TextStyle['fontWeight'];
-  } else if (
-    typeof variantStyle.fontWeight === 'string' &&
-    !isNaN(Number(variantStyle.fontWeight)) &&
-    allowedFontWeights.includes(String(variantStyle.fontWeight))
-  ) {
-    fontWeight = String(variantStyle.fontWeight) as TextStyle['fontWeight'];
-  }
+  
+  // Map weight to font family name
+  const getFontFamily = () => {
+    if (fontFamily === 'plusJakarta') {
+      switch (weight) {
+        case 'bold': return theme.typography.fontFamily.plusJakartaBold;
+        case 'semibold': return theme.typography.fontFamily.plusJakartaSemiBold;
+        case 'medium': return theme.typography.fontFamily.plusJakartaMedium;
+        default: return theme.typography.fontFamily.plusJakarta;
+      }
+    } else {
+      switch (weight) {
+        case 'bold': return theme.typography.fontFamily.geistBold;
+        case 'semibold': return theme.typography.fontFamily.geistSemiBold;
+        case 'medium': return theme.typography.fontFamily.geistMedium;
+        default: return theme.typography.fontFamily.geist;
+      }
+    }
+  };
+
+  const family = getFontFamily();
 
   const textComponent = (
     <Text
@@ -48,7 +53,6 @@ const Typography: React.FC<TypographyProps> = ({
           fontFamily: family,
           fontSize: variantStyle.fontSize,
           lineHeight: variantStyle.lineHeight,
-          fontWeight,
         },
         style,
       ]}

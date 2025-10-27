@@ -83,12 +83,14 @@ const CropDetailsScreen = () => {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-          <BackIcon color={theme.colors.gray[800]} size={24} />
-        </TouchableOpacity>
-        <Typography variant="displayXs" style={styles.headerTitle}>
-          {t('profile.cropDetails')}
-        </Typography>
+        <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+            <BackIcon color={theme.colors.gray[800]} size={24} />
+          </TouchableOpacity>
+          <Typography variant="displayXs" style={styles.headerTitle}>
+            {t('profile.cropDetails')}
+          </Typography>
+        </View>
         <View style={styles.headerRight}>
           <HeartIcon color={theme.colors.gray[600]} size={24} />
           <WalletIcon color={theme.colors.gray[600]} width={24} height={24} />
@@ -107,27 +109,6 @@ const CropDetailsScreen = () => {
             </Typography>
           </View>
         ) : (
-          // <View style={styles.cropsGrid}>
-          //   {crops.map((crop: Crop) => (
-          //     <TouchableOpacity
-          //       key={crop.id}
-          //       style={[
-          //         styles.cropItem,
-          //         selectedCrops.includes(crop.id) && styles.cropItemSelected
-          //       ]}
-          //       onPress={() => toggleCropSelection(crop.id)}
-          //       activeOpacity={0.7}
-          //     >
-          //       <Image 
-          //         source={{ uri: crop.image_url }} 
-          //         style={styles.cropImage}
-          //       />
-          //       <Typography variant="textSm" style={styles.cropName}>
-          //         {crop.name}
-          //       </Typography>
-          //     </TouchableOpacity>
-          //   ))}
-          // </View>
           <View style={styles.grid}>
             {crops.map((crop) => {
               const isSelected = selectedCrops.includes(crop.id);
@@ -217,6 +198,7 @@ const styles = StyleSheet.create({
     color: theme.colors.gray[700],
     marginTop: 20,
     marginBottom: 24,
+    fontWeight:500
   },
   loadingContainer: {
     flex: 1,

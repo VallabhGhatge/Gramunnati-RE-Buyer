@@ -43,11 +43,11 @@ const LanguageSettingsScreen = () => {
       Alert.alert(t('common.error') || 'Error', t('common.selectLanguage') || 'Please select a language');
       return;
     }
-    
+
     if (localSelected !== currentLanguage) {
       await changeAppLanguage(localSelected);
     }
-    
+
     Alert.alert(t('common.success') || 'Success', t('common.languageUpdated') || 'Language updated successfully', [
       {
         text: t('common.ok') || 'OK',
@@ -60,12 +60,14 @@ const LanguageSettingsScreen = () => {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-          <BackIcon color={theme.colors.gray[800]} size={24} />
-        </TouchableOpacity>
-        <Typography variant="displayXs" style={styles.headerTitle}>
-          {t('languages.selectLanguage') || 'Change App Language'}
-        </Typography>
+        <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+            <BackIcon color={theme.colors.gray[800]} size={24} />
+          </TouchableOpacity>
+          <Typography variant="displayXs" style={styles.headerTitle}>
+            {t('languages.selectLanguage') || 'App Language'}
+          </Typography>
+        </View>
         <View style={styles.headerRight}>
           <HeartIcon color={theme.colors.gray[600]} size={24} />
           <WalletIcon color={theme.colors.gray[600]} width={24} height={24} />
@@ -76,7 +78,7 @@ const LanguageSettingsScreen = () => {
         <Typography variant="textMd" style={styles.subtitle}>
           {t('languages.selectLanguageDescription') || 'Select your language preference'}
         </Typography>
-        
+
         <View style={styles.languageContainer}>
           {LANGUAGES.map(lang => (
             <LanguageRadioButton
@@ -140,6 +142,7 @@ const styles = StyleSheet.create({
     color: theme.colors.gray[700],
     marginTop: 20,
     marginBottom: 24,
+    fontWeight:500
   },
   languageContainer: {
     gap: 12,

@@ -67,10 +67,10 @@ const CropCareCropSelectionScreen = () => {
 
       <View style={styles.content}>
         <Typography variant="textLg" style={styles.sectionTitle}>
-          Choose a Crop
+          {t('cropCare.selectCrop')}
         </Typography>
         <Typography variant="textSm" style={styles.sectionDescription}>
-          Select the crop you want to get care guidance for
+          {t('cropCare.selectCropDescription')}
         </Typography>
 
         <View style={styles.cropsGrid}>
@@ -100,6 +100,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: theme.colors.gray[900],
+    fontWeight: 'bold',
   },
   content: {
     flex: 1,
@@ -107,7 +108,6 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: '#333',
-    marginBottom: 8,
   },
   sectionDescription: {
     color: theme.colors.gray[600],

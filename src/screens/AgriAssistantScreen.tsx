@@ -62,7 +62,7 @@ const AgriAssistantScreen = () => {
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={theme.colors.primary[500]} />
           <Typography variant="textMd" style={styles.loadingText}>
-            Loading FAQs...
+            {t('agriAssistant.loadingFAQs')}
           </Typography>
         </View>
       );
@@ -72,7 +72,7 @@ const AgriAssistantScreen = () => {
       return (
         <View style={styles.errorContainer}>
           <Typography variant="textMd" style={styles.errorText}>
-            Failed to load FAQs. Please try again.
+            {t('agriAssistant.failedToLoadFAQs')}
           </Typography>
         </View>
       );
@@ -82,7 +82,7 @@ const AgriAssistantScreen = () => {
       return (
         <View style={styles.emptyContainer}>
           <Typography variant="textMd" style={styles.emptyText}>
-            {searchQuery ? 'No FAQs found matching your search.' : 'No FAQs available.'}
+            {searchQuery ? t('agriAssistant.noFAQsFound') : t('agriAssistant.noFAQsAvailable')}
           </Typography>
         </View>
       );
@@ -126,7 +126,7 @@ const AgriAssistantScreen = () => {
         <Input
           value={searchQuery}
           onChangeText={setSearchQuery}
-          placeholder="Search FAQs..."
+          placeholder={t('agriAssistant.searchPlaceholder')}
           startIcon={<SearchIcon width={18} height={18} color={theme.colors.gray[500]} />}
           style={styles.searchInput}
         />

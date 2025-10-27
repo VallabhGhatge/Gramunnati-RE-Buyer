@@ -66,12 +66,15 @@ const DeliveryDetailsScreen = () => {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-          <BackIcon color={theme.colors.gray[800]} size={24} />
-        </TouchableOpacity>
-        <Typography variant="displayXs" style={styles.headerTitle}>
-          {t('profile.deliveryDetails')}
-        </Typography>
+        <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+            <BackIcon color={theme.colors.gray[800]} size={24} />
+          </TouchableOpacity>
+          <Typography variant="displayXs" style={styles.headerTitle}>
+            {t('profile.deliveryDetails')}
+          </Typography>
+        </View>
+
         <View style={styles.headerRight}>
           <HeartIcon color={theme.colors.gray[600]} size={24} />
           <WalletIcon color={theme.colors.gray[600]} width={24} height={24} />
@@ -90,33 +93,8 @@ const DeliveryDetailsScreen = () => {
             </Typography>
           </View>
         ) : (
-         <View style={styles.addressesList}>
+          <View style={styles.addressesList}>
             {addresses.map((address: Address) => (
-              // <TouchableOpacity
-              //   key={address.id}
-              //   style={[
-              //     styles.addressCard,
-              //     selectedAddressId === address.id && styles.addressCardSelected
-              //   ]}
-              //   onPress={() => handleAddressSelection(address.id)}
-              //   activeOpacity={0.7}
-              // >
-              //   <View style={styles.addressHeader}>
-              //     <Typography variant="textMd" style={styles.addressNickname}>
-              //       {address.nickname}
-              //     </Typography>
-              //     {address.isDefault && (
-              //       <View style={styles.defaultBadge}>
-              //         <Typography variant="textXs" style={styles.defaultText}>
-              //           Default
-              //         </Typography>
-              //       </View>
-              //     )}
-              //   </View>
-              //   <Typography variant="textSm" style={styles.addressText}>
-              //     {address.fullAddress}
-              //   </Typography>
-              // </TouchableOpacity>
 
               <TouchableOpacity
                 key={address.id}
@@ -125,11 +103,11 @@ const DeliveryDetailsScreen = () => {
                 ]}
               >
                 <View style={styles.addressHeader}>
-                  <View style={[
+                  {/* <View style={[
                     styles.radioButton,
                   ]}>
                     {<View style={styles.radioButtonInner} />}
-                  </View>
+                  </View> */}
 
                   <View style={{ gap: 4 }}>
                     <View style={styles.addressInfo}>
@@ -299,7 +277,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
-    gap:8
+    gap: 8
   },
   defaultTag: {
     backgroundColor: theme.colors.secondary[600],

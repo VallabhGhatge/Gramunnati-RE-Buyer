@@ -10,6 +10,7 @@ import wishlistReducer from './slices/wishlist.slice';
 import { authApi } from './apis/auth.api';
 import { weatherApi } from './apis/weather.api';
 import { faqApi } from './apis/faq.api';
+import { cropCareApi } from './apis/cropCare.api';
 
 // Enhanced Redux storage adapter for MMKV
 const reduxStorage = {
@@ -66,7 +67,8 @@ const appReducer = combineReducers({
     wishlist: wishlistReducer,
     [authApi.reducerPath]: authApi.reducer,
     [weatherApi.reducerPath]: weatherApi.reducer,
-    [faqApi.reducerPath]: faqApi.reducer
+    [faqApi.reducerPath]: faqApi.reducer,
+    [cropCareApi.reducerPath]: cropCareApi.reducer
 });
 
 // Root reducer with reset capability
@@ -96,7 +98,7 @@ export const store = configureStore({
       serializableCheck: {
         ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER]
       }
-    }).concat(authApi.middleware, weatherApi.middleware, faqApi.middleware),
+    }).concat(authApi.middleware, weatherApi.middleware, faqApi.middleware, cropCareApi.middleware),
   devTools: process.env.NODE_ENV !== 'production',
 });
 

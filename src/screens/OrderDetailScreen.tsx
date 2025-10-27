@@ -196,7 +196,7 @@ const OrderDetailScreen = ({ route, navigation }: any) => {
         {/* Product Information */}
         <View style={styles.section}>
           {order.items?.map((item, index) => (
-            <View key={index} style={{ flex: 1, flexDirection: 'row', marginBottom: 12, borderBottomColor:theme.colors.gray[200], borderBottomWidth:1 }}>
+            <View key={index} style={{ flex: 1, flexDirection: 'row', marginBottom: 12, borderBottomColor: theme.colors.gray[200], borderBottomWidth: 1 }}>
               {/* Left column (product + description) */}
               <View style={{ flex: 2, paddingRight: 8 }}>
                 <Typography variant="textXl" style={styles.sectionTitle}>
@@ -392,7 +392,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   headerIcon: {
-    padding: 8,
+
   },
   content: {
     flex: 1,

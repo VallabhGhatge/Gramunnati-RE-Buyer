@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { CommonActions } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import HomeScreen from '../screens/HomeScreen';
@@ -61,6 +62,19 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
     skip: !currentLocation,
   });
 
+  const handleTabPress = (routeName: string, routeKey: string) => {
+    const event = navigation.emit({
+      type: 'tabPress',
+      target: routeKey,
+      canPreventDefault: true,
+    });
+
+    if (!event.defaultPrevented) {
+      // Navigate to the tab
+      navigation.navigate(routeName as never);
+    }
+  };
+
   return (
     <View style={styles.tabBarContainer}>
       {state.routes.map((route, index) => {
@@ -82,7 +96,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                 accessibilityRole="button"
                 accessibilityState={isFocused ? { selected: true } : {}}
                 accessibilityLabel={options.tabBarAccessibilityLabel}
-                onPress={() => navigation.navigate(route.name)}
+                onPress={() => handleTabPress(route.name, route.key)}
                 style={styles.centerTabButton}
                 activeOpacity={0.8}
               >
@@ -133,7 +147,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             accessibilityRole="button"
             accessibilityState={isFocused ? { selected: true } : {}}
             accessibilityLabel={options.tabBarAccessibilityLabel}
-            onPress={() => navigation.navigate(route.name)}
+            onPress={() => handleTabPress(route.name, route.key)}
             style={styles.tabButton}
             activeOpacity={0.8}
           >

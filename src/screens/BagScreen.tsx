@@ -32,6 +32,7 @@ import { RootState } from '../redux/store';
 import Button from '../components/ui/Button';
 import { Trash2Icon } from 'lucide-nativewind';
 import StatusModal from '../components/common/StatusModal';
+import CommonHeader from '../components/common/CommonHeader';
 
 const BagScreen = ({ navigation }: any) => {
   const { t } = useTranslation();

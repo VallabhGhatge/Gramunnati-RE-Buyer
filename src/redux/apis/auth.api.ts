@@ -114,32 +114,71 @@ interface CropListResponse extends BaseResponse {
 interface ProductVariant {
   id: number;
   productId: number;
-  name: string;
+  name?: string;
+  variantName?: string;
   description: string;
   price: number;
-  salePrice: number;
+  salePrice?: number;
   stock: number;
-  weight: number;
-  weightUnit: string;
-  images: string[];
+  weight?: number;
+  weightUnit?: string;
+  images?: string[];
   isActive: boolean;
-  created_at: string;
-  updated_at: string;
-  variantFiles?:any
+  created_at?: string;
+  createdAt?: string;
+  updated_at?: string;
+  updatedAt?: string;
+  variantFiles?: any;
+  offers?: any[];
+  finalPrice?: number;
+  offerPercentage?: number | null;
+  tags?: string[];
+  isDeleted?: boolean;
+  status?: string;
+}
+
+interface ComboItem {
+  type: string;
+  id: number;
+  productName: string;
+  category: string;
+  productFiles?: any[];
+  variants: ProductVariant[];
 }
 
 interface Product {
+  type: string;
   id: number;
-  productName: string;
-  description: string;
-  category: string;
-  subcategory: string;
-  brand: string;
-  images: string[];
-  isActive: boolean;
-  created_at: string;
-  updated_at: string;
-  variants: ProductVariant[];
+  productName?: string;
+  comboName?: string;
+  description?: string;
+  category?: string;
+  subcategory?: string;
+  brand?: string;
+  images?: string[];
+  isActive?: boolean;
+  created_at?: string;
+  createdAt?: string;
+  updated_at?: string;
+  updatedAt?: string;
+  variants?: ProductVariant[];
+  // Combo specific fields
+  comboPrice?: number;
+  comboPercent?: number;
+  offerPrice?: number;
+  totalPrice?: number;
+  comboFiles?: Array<{
+    id: number;
+    comboId: number;
+    url: string;
+    uploadedAt: string;
+  }>;
+  comboItems?: ComboItem[];
+  // Product specific fields
+  status?: string;
+  sellerId?: number;
+  productFiles?: any[];
+  // Offer specific fields (to be defined later if needed)
 }
 
 interface ProductsResponse extends BaseResponse {
@@ -619,6 +658,7 @@ export const authApi = createApi({
       return headers;
     },
   }),
+  tagTypes: ['Cart', 'Orders', 'Addresses'],
   endpoints: (builder) => ({
     sendOtp: builder.mutation<SendOtpResponse, string>({
       query: (phone) => {
@@ -857,8 +897,20 @@ export const authApi = createApi({
       },
     }),
 
-    getProducts: builder.query<ProductsResponse, { page: number; limit: number; category?: string; cropType?: string; productCategory?: string }>({
-      query: ({ page, limit, category, cropType, productCategory }) => {
+    getProducts: builder.query<ProductsResponse, { 
+      page: number; 
+      limit: number; 
+      category?: string; 
+      cropType?: string; 
+      productCategory?: string;
+      search?: string;
+      priceMin?: number;
+      priceMax?: number;
+      priceOrder?: string;
+      quantityMin?: number;
+      quantityMax?: number;
+    }>({
+      query: ({ page, limit, category, cropType, productCategory, search, priceMin, priceMax, priceOrder, quantityMin, quantityMax }) => {
         let url = `/buyer/product-management/approved?page=${page}&limit=${limit}`;
         
         if (category && category !== 'All' && category !== 'All Categories') {
@@ -871,6 +923,37 @@ export const authApi = createApi({
         
         if (productCategory && productCategory !== 'All') {
           url += `&productCategory=${encodeURIComponent(productCategory)}`;
+        }
+
+        if (search && search.trim()) {
+          url += `&search=${encodeURIComponent(search.trim())}`;
+        }
+
+        if (priceMin !== undefined && priceMin !== null) {
+          url += `&priceMin=${priceMin}`;
+        }
+
+        if (priceMax !== undefined && priceMax !== null) {
+          url += `&priceMax=${priceMax}`;
+        }
+
+        if (priceOrder && priceOrder !== 'Relevance') {
+          // Map UI sort options to API values
+          if (priceOrder === 'Price: Low - High') {
+            url += `&priceOrder=low-to-high`;
+          } else if (priceOrder === 'Price: High - Low') {
+            url += `&priceOrder=high-to-low`;
+          } else {
+            url += `&priceOrder=${encodeURIComponent(priceOrder)}`;
+          }
+        }
+
+        if (quantityMin !== undefined && quantityMin !== null) {
+          url += `&quantityMin=${quantityMin}`;
+        }
+
+        if (quantityMax !== undefined && quantityMax !== null) {
+          url += `&quantityMax=${quantityMax}`;
         }
         
         console.log('🔵 Get Products Request:', url);
@@ -938,6 +1021,7 @@ export const authApi = createApi({
           console.error('❌ Add to Cart Error:', error);
         }
       },
+      invalidatesTags: ['Cart'],
     }),
 
     getCart: builder.query<GetCartResponse, void>({
@@ -953,6 +1037,7 @@ export const authApi = createApi({
           console.error('❌ Get Cart Error:', error);
         }
       },
+      providesTags: ['Cart'],
     }),
 
     updateCartItem: builder.mutation<UpdateCartItemResponse, { cartItemId: number; quantity: number }>({
@@ -979,6 +1064,7 @@ export const authApi = createApi({
           console.error('❌ Update Cart Item Error:', error);
         }
       },
+      invalidatesTags: ['Cart'],
     }),
 
     removeFromCart: builder.mutation<RemoveCartItemResponse, number>({
@@ -997,6 +1083,7 @@ export const authApi = createApi({
           console.error('❌ Remove from Cart Error:', error);
         }
       },
+      invalidatesTags: ['Cart'],
     }),
 
     // Address API endpoints
@@ -1059,6 +1146,7 @@ export const authApi = createApi({
           console.error('❌ Place Order Error:', error);
         }
       },
+      invalidatesTags: ['Cart', 'Orders'],
     }),
 
     // Orders API endpoints
@@ -1082,6 +1170,7 @@ export const authApi = createApi({
           console.error('❌ Get Orders Error:', error);
         }
       },
+      providesTags: ['Orders'],
     }),
 
     getOrderDetail: builder.query<OrderDetailResponse, number>({

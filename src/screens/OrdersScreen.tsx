@@ -20,6 +20,7 @@ import WalletIcon from '../assets/icons/WalletIcon';
 import SearchIcon from '../assets/icons/SearchIcon';
 import BackIcon from '../assets/icons/BackIcon';
 import { ArrowRightIcon } from 'lucide-nativewind';
+import CommonHeader from '../components/common/CommonHeader';
 
 type FilterType = 'all' | 'ongoing' | 'completed' | 'canceled';
 

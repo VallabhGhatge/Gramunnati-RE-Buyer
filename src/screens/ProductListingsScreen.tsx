@@ -25,18 +25,36 @@ const ProductListingsScreen = ({ route, navigation }: any) => {
   const [appliedFilters, setAppliedFilters] = useState<any>(null);
   const [page, setPage] = useState(1);
   const [refreshing, setRefreshing] = useState(false);
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
+
+  // Debounce search query
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+      setPage(1); // Reset to page 1 when search changes
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const { data: productsData, isLoading, refetch } = useGetProductsQuery({
     page,
     limit: 10,
     category,
     cropType,
-    productCategory,
+    productCategory: appliedFilters?.category || productCategory,
+    search: debouncedSearchQuery,
+    priceMin: appliedFilters?.priceRange?.min,
+    priceMax: appliedFilters?.priceRange?.max,
+    priceOrder: appliedFilters?.sort,
+    quantityMin: appliedFilters?.quantityRange?.min,
+    quantityMax: appliedFilters?.quantityRange?.max,
   });
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     setPage(1);
+    // Don't reset search query and filters on pull to refresh
     await refetch();
     setRefreshing(false);
   }, [refetch]);
@@ -50,31 +68,59 @@ const ProductListingsScreen = ({ route, navigation }: any) => {
 
   const products = productsData?.r?.data?.data || [];
 
-  const renderProductCard = ({ item }: { item: any }) => (
-    <ProductCard
-      title={item.productName}
-      image={item.variants[0]?.variantFiles?.[0]?.url}
-      subtitle2= {`${item.variants.length} Variants`}
-      price={(() => {
-        if (!item.variants?.length) return "N/A";
+  const renderProductCard = ({ item }: { item: any }) => {
+    // Handle different item types
+    if (item.type === 'combo') {
+      return (
+        <ProductCard
+          title={item.comboName}
+          image={item.comboFiles?.[0]?.url}
+          subtitle2={`${item.comboItems?.length || 0} Items`}
+          price={`₹${item.comboPrice}`}
+          category="Combo"
+          comboId={item.id}
+          itemType="combo"
+          comboPercent={item.comboPercent}
+          onPress={() => {
+            // TODO: Navigate to combo detail screen when created
+            console.log('Navigate to combo:', item.id);
+          }}
+          showWishlistButton={false}
+        />
+      );
+    }
 
-        const prices = item.variants.map((v:any) => Number(v.price) || 0);
-        const min = Math.min(...prices);
-        const max = Math.max(...prices);
+    // Handle regular products
+    const firstVariant = item.variants?.[0];
+    const hasOffer = firstVariant?.offers?.length > 0 && firstVariant.offers[0]?.offerPrice;
+    
+    const prices = item.variants?.map((v:any) => {
+      const offerPrice = v?.offers?.[0]?.offerPrice;
+      return Number(offerPrice || v.finalPrice || v.price) || 0;
+    }) || [];
+    
+    const min = prices.length > 0 ? Math.min(...prices) : 0;
+    const max = prices.length > 0 ? Math.max(...prices) : 0;
 
-        return min === max ? `₹${min}` : `₹${min} - ₹${max}`;
-      })()}
-      category={item.category}
-      productId={item.id}
-      variantId={item.variants[0]?.id}
-      onPress={() => (navigation as any).navigate('ProductDetail', { 
-        productId: item.id, 
-        variantId: item.variants[0]?.id 
-      })}
-      // addToCartButton={true}
-      // onPressAddToCart={()=>console.log("Add to cart")}
-    />
-  );
+    return (
+      <ProductCard
+        title={item.productName}
+        image={item.variants?.[0]?.variantFiles?.[0]?.url}
+        subtitle2={item.variants?.length ? `${item.variants.length} Variants` : undefined}
+        price={prices.length === 0 ? "N/A" : (min === max ? `₹${min}` : `₹${min} - ₹${max}`)}
+        originalPrice={hasOffer ? `₹${firstVariant.price}` : undefined}
+        showOffer={hasOffer}
+        category={item.category}
+        productId={item.id}
+        variantId={item.variants?.[0]?.id}
+        onPress={() => (navigation as any).navigate('ProductDetail', { 
+          productId: item.id, 
+          variantId: item.variants[0]?.id 
+        })}
+        itemType="product"
+      />
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -85,7 +131,19 @@ const ProductListingsScreen = ({ route, navigation }: any) => {
         <Typography variant="textLg" style={styles.headerTitle}>
           {category || cropType || t('products.products')}
         </Typography>
-        <View style={styles.headerRight} />
+        {appliedFilters && (
+          <TouchableOpacity 
+            onPress={() => {
+              setAppliedFilters(null);
+              setPage(1);
+            }}
+            style={styles.clearFiltersButton}
+          >
+            <Typography variant="textSm" style={styles.clearFiltersText}>
+              Clear
+            </Typography>
+          </TouchableOpacity>
+        )}
       </View>
 
       <View style={styles.searchContainer}>
@@ -141,8 +199,10 @@ const ProductListingsScreen = ({ route, navigation }: any) => {
         onClose={() => setShowFilters(false)}
         onApply={(filters) => {
           setAppliedFilters(filters);
+          setPage(1); // Reset to page 1 when filters are applied
           setShowFilters(false);
         }}
+        initialFilters={appliedFilters}
       />
     </SafeAreaView>
   );
@@ -170,6 +230,18 @@ const styles = StyleSheet.create({
   },
   headerRight: {
     width: 32,
+  },
+  clearFiltersButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: theme.colors.primary[50],
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.primary[200],
+  },
+  clearFiltersText: {
+    color: theme.colors.primary[700],
+    fontWeight: '600',
   },
   searchContainer: {
     paddingHorizontal:14,

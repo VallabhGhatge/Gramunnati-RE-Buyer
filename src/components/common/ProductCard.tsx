@@ -18,9 +18,14 @@ interface ProductCardProps {
   subtitle2?:string;
   image?: string;
   price: string;
+  originalPrice?: string;
+  showOffer?: boolean;
   category?: string;
   productId?: number;
   variantId?: number;
+  comboId?: number;
+  itemType?: 'product' | 'combo' | 'offer';
+  comboPercent?: number;
   onPress?: () => void;
   addToCartButton?: boolean;
   onPressAddToCart?: () => void;
@@ -32,9 +37,14 @@ const ProductCard: React.FC<ProductCardProps> = ({
   subtitle2,
   image,
   price,
+  originalPrice,
+  showOffer = false,
   category,
   productId,
   variantId,
+  comboId,
+  itemType = 'product',
+  comboPercent,
   onPress,
   addToCartButton = false,
   onPressAddToCart,
@@ -47,8 +57,11 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   const isInWishlist = variantId ? wishlistItems.some(item => item.variantId === variantId) : false;
 
+  // Don't show wishlist for combos
+  const shouldShowWishlist = showWishlistButton && itemType === 'product';
+
   const handleWishlistToggle = async () => {
-    if (!variantId) return;
+    if (!variantId || itemType !== 'product') return;
 
     try {
       if (isInWishlist) {
@@ -118,7 +131,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
             style={styles.productImage}
             resizeMode="cover"
           />
-          {showWishlistButton && (
+          {shouldShowWishlist && (
             <TouchableOpacity 
               style={styles.heartIcon}
               onPress={handleWishlistToggle}
@@ -144,9 +157,30 @@ const ProductCard: React.FC<ProductCardProps> = ({
               {subtitle2}
             </Typography>
           )}
-          <Typography variant="textMd" style={styles.productPrice}>
-            {price}
-          </Typography>
+          {itemType === 'combo' && comboPercent && (
+            <View style={styles.comboBadge}>
+              <Typography variant="textXs" style={styles.comboBadgeText}>
+                {comboPercent}% OFF
+              </Typography>
+            </View>
+          )}
+          {showOffer && (
+            <View style={styles.offerBadge}>
+              <Typography variant="textXs" style={styles.offerBadgeText}>
+                OFFER
+              </Typography>
+            </View>
+          )}
+          <View style={styles.priceContainer}>
+            <Typography variant="textMd" style={styles.productPrice}>
+              {price}
+            </Typography>
+            {originalPrice && showOffer && (
+              <Typography variant="textXs" style={styles.originalPrice}>
+                {originalPrice}
+              </Typography>
+            )}
+          </View>
         </View>
       </TouchableOpacity>
       {
@@ -205,8 +239,42 @@ const styles = StyleSheet.create({
     color: theme.colors.gray[600],
     marginBottom: 4,
   },
+  priceContainer: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+  },
   productPrice: {
     fontWeight: '600',
     color: theme.colors.primary[700],
+  },
+  originalPrice: {
+    textDecorationLine: 'line-through',
+    color: theme.colors.gray[400],
+    fontWeight: '400',
+  },
+  comboBadge: {
+    backgroundColor: theme.colors.primary[100],
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+    alignSelf: 'flex-start',
+    marginBottom: 4,
+  },
+  comboBadgeText: {
+    color: theme.colors.primary[700],
+    fontWeight: '600',
+  },
+  offerBadge: {
+    backgroundColor: theme.colors.error[100],
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+    alignSelf: 'flex-start',
+    marginBottom: 4,
+  },
+  offerBadgeText: {
+    color: theme.colors.error[600],
+    fontWeight: '600',
   },
 }); 

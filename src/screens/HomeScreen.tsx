@@ -19,6 +19,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '../redux/store';
 import Coconut from '../assets/images/Coconut.png';
 import ProductCard from '../components/common/ProductCard';
+import CommonHeader from '../components/common/CommonHeader';
 const posterImageSource = require('../assets/images/Poster1.png');
 const poster2ImageSource = require('../assets/images/Poster2.png');
 const poster3 = require('../assets/images/poster3.png');
@@ -57,7 +58,10 @@ const HomeScreen = () => {
   const { data: productsData, isLoading: productsLoading } = useGetProductsQuery({
     page: 1,
     limit: 4,
-    productCategory: selectedCategory === 'All' ? undefined : selectedCategory
+    productCategory: selectedCategory === 'All' ? undefined : selectedCategory,
+    search: undefined,
+    priceMin: undefined,
+    priceMax: undefined,
   });
   const { items: wishlistItems } = useSelector((state: RootState) => state.wishlist);
 
@@ -93,6 +97,16 @@ const HomeScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      <CommonHeader
+        showCart={false}
+        showBackButton={false}
+        leftComponent={
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Logo1 height={40} width={40} />
+            {/* <WalletIcon /> */}
+          </View>
+        }
+      />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
@@ -100,33 +114,6 @@ const HomeScreen = () => {
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, }}>
-              <Logo1 height={40} width={40} />
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, }}>
-                <TouchableOpacity onPress={() => (navigation as any).navigate('Wishlist')} style={{ position: 'relative' }}>
-                  <HeartIcon />
-                  {wishlistItems.length > 0 && (
-                    <View style={{
-                      position: 'absolute',
-                      top: -6,
-                      right: -6,
-                      backgroundColor: '#FF4444',
-                      borderRadius: 10,
-                      minWidth: 20,
-                      height: 20,
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                      paddingHorizontal: 4,
-                    }}>
-                      <Typography variant="textXs" style={{ color: 'white', fontSize: 10, fontWeight: 'bold' }}>
-                        {wishlistItems.length}
-                      </Typography>
-                    </View>
-                  )}
-                </TouchableOpacity>
-                <WalletIcon />
-              </View>
-            </View>
             <View style={{ paddingVertical: 4, gap: 12, paddingHorizontal: 14, }}>
               <Typography variant='textLg' style={styles.title}>
                 👋🏼 {t('home.welcomeBack')}
@@ -319,30 +306,70 @@ const HomeScreen = () => {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.productsContainer}
               >
-                {productsData?.r?.data?.data?.slice(0, 4).map((product, index) => (
-                  <ProductCard
-                    key={`${product.id}-${index}`}
-                    title={product.productName}
-                    subtitle2={`${product.variants.length} Variants`}
-                    image={product.variants[0]?.variantFiles?.[0]?.url}
-                    price={(() => {
-                      if (!product.variants?.length) return "N/A";
+                {productsData?.r?.data?.data?.slice(0, 4).map((product, index) => {
+                  // Handle combos
+                  if (product.type === 'combo') {
+                    return (
+                      <ProductCard
+                        key={`combo-${product.id}-${index}`}
+                        title={product.comboName}
+                        subtitle2={`${product.comboItems?.length || 0} Items`}
+                        image={product.comboFiles?.[0]?.url}
+                        price={`₹${product.comboPrice}`}
+                        category="Combo"
+                        comboId={product.id}
+                        itemType="combo"
+                        comboPercent={product.comboPercent}
+                        onPress={() => {
+                          // TODO: Navigate to combo detail screen when created
+                          console.log('Navigate to combo:', product.id);
+                        }}
+                        showWishlistButton={false}
+                      />
+                    );
+                  }
 
-                      const prices = product.variants.map(v => Number(v.price) || 0);
-                      const min = Math.min(...prices);
-                      const max = Math.max(...prices);
+                  // Handle products
+                  if (product.type === 'product') {
+                    // Calculate price range and check for offers
+                    if (!product.variants?.length) return null;
 
-                      return min === max ? `₹${min}` : `₹${min} - ₹${max}`;
-                    })()}
-                    category={product.category}
-                    productId={product.id}
-                    variantId={product.variants[0]?.id}
-                    onPress={() => (navigation as any).navigate('ProductDetail', {
-                      productId: product.id,
-                      variantId: product.variants[0]?.id
-                    })}
-                  />
-                ))}
+                    const firstVariant = product.variants[0];
+                    const hasOffer = firstVariant?.offers?.length > 0 && firstVariant.offers[0]?.offerPrice;
+                    const displayPrice = hasOffer 
+                      ? firstVariant.offers[0].offerPrice 
+                      : (firstVariant.finalPrice || firstVariant.price);
+                    
+                    const prices = product.variants.map(v => {
+                      const offerPrice = v?.offers?.[0]?.offerPrice;
+                      return Number(offerPrice || v.finalPrice || v.price) || 0;
+                    });
+                    const min = Math.min(...prices);
+                    const max = Math.max(...prices);
+
+                    return (
+                      <ProductCard
+                        key={`product-${product.id}-${index}`}
+                        title={product.productName}
+                        subtitle2={product.variants?.length ? `${product.variants.length} Variants` : undefined}
+                        image={product.variants?.[0]?.variantFiles?.[0]?.url}
+                        price={min === max ? `₹${min}` : `₹${min} - ₹${max}`}
+                        originalPrice={hasOffer ? `₹${firstVariant.price}` : undefined}
+                        showOffer={hasOffer}
+                        category={product.category}
+                        productId={product.id}
+                        variantId={product.variants?.[0]?.id}
+                        onPress={() => (navigation as any).navigate('ProductDetail', {
+                          productId: product.id,
+                          variantId: product.variants[0]?.id
+                        })}
+                        itemType="product"
+                      />
+                    );
+                  }
+
+                  return null;
+                })}
               </ScrollView>
             </View>
           </View>
@@ -559,5 +586,6 @@ const styles = StyleSheet.create({
   productsContainer: {
     paddingHorizontal: 14,
     paddingTop: 8,
+    minHeight: 200
   },
 });

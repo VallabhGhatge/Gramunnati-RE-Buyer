@@ -11,12 +11,15 @@ import {
 } from 'react-native';
 import { SafeAreaView as SafeAreaViewProvider } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { CommonActions } from '@react-navigation/native';
+import { useDispatch } from 'react-redux';
 import Typography from '../components/ui/Typography';
 import theme from '../theme';
 import BackIcon from '../assets/icons/BackIcon';
 import Button from '../components/ui/Button';
 import StatusModal from '../components/common/StatusModal';
 import { usePlaceOrderMutation, useGetAddressesQuery } from '../redux/apis/auth.api';
+import { clearCart } from '../redux/slices/cart.slice';
 import LocationIcon from '../assets/icons/LocationIcon';
 import DownArrow from '../assets/icons/DownArrow';
 import MobileIcon from '../assets/icons/MobileIcon';
@@ -31,6 +34,7 @@ interface PaymentScreenProps {
 
 const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
   const { selectedAddressId, cartSummary } = route.params;
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('UPI');
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
@@ -106,9 +110,20 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
         setStatusDescription(`${t('payment.orderNumber')}: ${result.r.data[0]?.orderNumber}`);
         setStatusVisible(true);
 
-        // Navigate to orders screen after successful order
+        // Clear the cart
+        dispatch(clearCart());
+
+        // Navigate to orders screen after successful order and reset Bag stack
         setTimeout(() => {
-          navigation.navigate('Orders');
+          // Reset Bag navigation stack to BagMain
+          navigation.dispatch(
+            CommonActions.reset({
+              index: 0,
+              routes: [{ name: 'BagMain' }],
+            })
+          );
+          // Navigate to Orders tab
+          navigation.getParent()?.navigate('Orders');
         }, 2000);
       }
     } catch (error) {

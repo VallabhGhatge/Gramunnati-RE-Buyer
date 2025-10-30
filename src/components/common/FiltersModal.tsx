@@ -1,32 +1,62 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Typography from '../ui/Typography';
 import theme from '../../theme';
+import RangeSlider from '../ui/RangeSlider';
 
 interface FiltersModalProps {
   visible: boolean;
   onClose: () => void;
   onApply: (filters: any) => void;
+  initialFilters?: any;
 }
 
-const FiltersModal: React.FC<FiltersModalProps> = ({ visible, onClose, onApply }) => {
-  const [selectedSort, setSelectedSort] = useState('Relevance');
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [quantityRange, setQuantityRange] = useState({ min: 50, max: 100 });
-  const [priceRange, setPriceRange] = useState({ min: 300, max: 5000 });
-  const [selectedBrand, setSelectedBrand] = useState('Ramban Combo Fertilizers');
+const FiltersModal: React.FC<FiltersModalProps> = ({ visible, onClose, onApply, initialFilters }) => {
+  const [selectedSort, setSelectedSort] = useState(initialFilters?.sort || 'Relevance');
+  const [selectedCategory, setSelectedCategory] = useState(initialFilters?.category || 'All');
+  const [priceRange, setPriceRange] = useState(initialFilters?.priceRange || { min: 0, max: 10000 });
+  const [quantityRange, setQuantityRange] = useState(initialFilters?.quantityRange || { min: 0, max: 1000 });
+  const [selectedBrand, setSelectedBrand] = useState(initialFilters?.brand || 'All Brands');
 
   const sortOptions = ['Relevance', 'Price: Low - High', 'Price: High - Low'];
-  const categoryOptions = ['All', 'Seeds', 'Pesticides', 'Fertilizers'];
-  const brandOptions = ['Ramban Combo Fertilizers', 'Ugaoo', 'Plant Care'];
+  const categoryOptions = ['All', 'SEEDS', 'FERTILIZERS', 'PESTICIDES'];
+  const brandOptions = ['All Brands', 'Ramban Combo Fertilizers', 'Ugaoo', 'Plant Care'];
+
+  // Sync internal state with initialFilters when modal opens or filters are cleared externally
+  useEffect(() => {
+    if (visible) {
+      const newFilters = initialFilters || {};
+      setSelectedSort(newFilters.sort || 'Relevance');
+      setSelectedCategory(newFilters.category || 'All');
+      setPriceRange(newFilters.priceRange || { min: 0, max: 10000 });
+      setQuantityRange(newFilters.quantityRange || { min: 0, max: 1000 });
+      setSelectedBrand(newFilters.brand || 'All Brands');
+    }
+  }, [visible, initialFilters]);
+
+  const hasActiveFilters = selectedSort !== 'Relevance' || 
+                          selectedCategory !== 'All' || 
+                          selectedBrand !== 'All Brands' ||
+                          priceRange.min !== 0 ||
+                          priceRange.max !== 10000 ||
+                          quantityRange.min !== 0 ||
+                          quantityRange.max !== 1000;
+
+  const handleClearFilters = () => {
+    setSelectedSort('Relevance');
+    setSelectedCategory('All');
+    setPriceRange({ min: 0, max: 10000 });
+    setQuantityRange({ min: 0, max: 1000 });
+    setSelectedBrand('All Brands');
+  };
 
   const handleApply = () => {
     onApply({
       sort: selectedSort,
       category: selectedCategory,
-      quantityRange,
       priceRange,
+      quantityRange,
       brand: selectedBrand,
     });
     onClose();
@@ -40,11 +70,20 @@ const FiltersModal: React.FC<FiltersModalProps> = ({ visible, onClose, onApply }
     >
       <SafeAreaView style={styles.container} edges={['top']}>
         <View style={styles.header}>
-          <Typography variant="textLg" style={styles.headerTitle}>
-            Filters
-          </Typography>
+          <View style={styles.headerLeft}>
+            <Typography variant="textLg" style={styles.headerTitle}>
+              Filters
+            </Typography>
+            {hasActiveFilters && (
+              <TouchableOpacity onPress={handleClearFilters} style={styles.clearButton}>
+                <Typography variant="textSm" style={styles.clearButtonText}>
+                  Clear All
+                </Typography>
+              </TouchableOpacity>
+            )}
+          </View>
           <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-            <Typography variant="textLg">✕</Typography>
+            <Typography variant="textLg" style={styles.closeIcon}>✕</Typography>
           </TouchableOpacity>
         </View>
 
@@ -107,6 +146,26 @@ const FiltersModal: React.FC<FiltersModalProps> = ({ visible, onClose, onApply }
             </View>
           </View>
 
+          {/* Price Section */}
+          <View style={styles.section}>
+            <Typography variant="textMd" style={styles.sectionTitle}>
+              Price Range
+            </Typography>
+            <View style={styles.rangeContainer}>
+              <Typography variant="textSm" style={styles.rangeText}>
+                ₹{priceRange.min} - ₹{priceRange.max}
+              </Typography>
+              <RangeSlider
+                min={0}
+                max={10000}
+                minValue={priceRange.min}
+                maxValue={priceRange.max}
+                onMinChange={(value) => setPriceRange(prev => ({ ...prev, min: value }))}
+                onMaxChange={(value) => setPriceRange(prev => ({ ...prev, max: value }))}
+              />
+            </View>
+          </View>
+
           {/* Quantity Section */}
           <View style={styles.section}>
             <Typography variant="textMd" style={styles.sectionTitle}>
@@ -116,26 +175,14 @@ const FiltersModal: React.FC<FiltersModalProps> = ({ visible, onClose, onApply }
               <Typography variant="textSm" style={styles.rangeText}>
                 {quantityRange.min} Qty. - {quantityRange.max} Qty.
               </Typography>
-              <View style={styles.rangeSlider}>
-                <View style={styles.rangeTrack} />
-                <View style={styles.rangeHandle} />
-              </View>
-            </View>
-          </View>
-
-          {/* Price Section */}
-          <View style={styles.section}>
-            <Typography variant="textMd" style={styles.sectionTitle}>
-              Price
-            </Typography>
-            <View style={styles.rangeContainer}>
-              <Typography variant="textSm" style={styles.rangeText}>
-                ₹{priceRange.min} - ₹{priceRange.max}
-              </Typography>
-              <View style={styles.rangeSlider}>
-                <View style={styles.rangeTrack} />
-                <View style={styles.rangeHandle} />
-              </View>
+              <RangeSlider
+                min={0}
+                max={1000}
+                minValue={quantityRange.min}
+                maxValue={quantityRange.max}
+                onMinChange={(value) => setQuantityRange(prev => ({ ...prev, min: value }))}
+                onMaxChange={(value) => setQuantityRange(prev => ({ ...prev, max: value }))}
+              />
             </View>
           </View>
 
@@ -181,11 +228,28 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.gray[200],
   },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   headerTitle: {
     fontWeight: '600',
   },
+  clearButton: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  clearButtonText: {
+    color: theme.colors.primary[600],
+    fontWeight: '500',
+  },
   closeButton: {
     padding: 4,
+  },
+  closeIcon: {
+    fontSize: 20,
+    color: theme.colors.gray[700],
   },
   content: {
     flex: 1,
@@ -228,27 +292,7 @@ const styles = StyleSheet.create({
   rangeText: {
     color: theme.colors.gray[600],
     marginBottom: 12,
-  },
-  rangeSlider: {
-    height: 4,
-    backgroundColor: theme.colors.gray[200],
-    borderRadius: 2,
-    position: 'relative',
-  },
-  rangeTrack: {
-    height: '100%',
-    backgroundColor: theme.colors.primary[300],
-    borderRadius: 2,
-    width: '60%',
-  },
-  rangeHandle: {
-    position: 'absolute',
-    top: -6,
-    right: '40%',
-    width: 16,
-    height: 16,
-    backgroundColor: theme.colors.primary[600],
-    borderRadius: 8,
+    fontWeight: '500',
   },
   brandSelector: {
     flexDirection: 'row',

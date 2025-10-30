@@ -12,6 +12,7 @@ import theme from '../theme';
 import HeartIcon from '../assets/icons/HeartIcon';
 import Button from '../components/ui/Button';
 import Coconut from '../assets/images/Coconut.png';
+import BackIcon from '../assets/icons/BackIcon';
 
 const { width } = Dimensions.get('window');
 const cardWidth = (width - 42) / 2; // 42 = padding (14 * 2) + gap (14)
@@ -204,13 +205,12 @@ const WishlistScreen: React.FC = () => {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Typography variant="textLg">←</Typography>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <BackIcon />
         </TouchableOpacity>
-        <Typography variant="textLg" style={styles.headerTitle}>
-          {t('wishlist.myWishlist')}
+        <Typography variant="displayXs" style={styles.headerTitle}>
+        {t('wishlist.myWishlist')}
         </Typography>
-        <View style={{ width: 24 }} />
       </View>
 
       {wishlistItems.length === 0 ? (
@@ -248,17 +248,24 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.gray[50],
   },
+  headerRight: {
+    width: 32,
+  },
+  backButton: {
+    padding: 4,
+    marginRight: 12
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.gray[200],
   },
   headerTitle: {
-    fontWeight: '600',
+    fontWeight: 'bold',
   },
   loadingContainer: {
     flex: 1,

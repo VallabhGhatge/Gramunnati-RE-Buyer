@@ -80,7 +80,8 @@ export default {
     enterOrderId: 'Enter order ID',
     enterPaymentId: 'Enter payment ID',
     enterDescription: 'Enter description',
-    continue: 'Continue'
+    continue: 'Continue',
+    selectTicketCategory: "Select ticket category"
   },
   errors: {
     fieldRequired: 'This field is required',

@@ -23,6 +23,7 @@ import { addCartItem } from '../redux/slices/cart.slice';
 import { addWishlistItem, removeWishlistItem } from '../redux/slices/wishlist.slice';
 import { RootState } from '../redux/store';
 import StatusModal from '../components/common/StatusModal';
+import CommonHeader from '../components/common/CommonHeader';
 
 const { width } = Dimensions.get('window');
 
@@ -66,6 +67,12 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
   const otherVariants = product?.product.variants || [];
   
   const isInWishlist = wishlistItems.some(item => item.variantId === selectedVariantId);
+  
+  // Check if current variant has an offer
+  const currentVariant = otherVariants.find((v: any) => v.id === selectedVariantId);
+  const hasOffer = currentVariant?.offers?.length > 0 && currentVariant.offers[0]?.offerPrice;
+  const offerPrice = hasOffer ? currentVariant.offers[0].offerPrice : null;
+  const originalPrice = hasOffer ? currentVariant.price : null;
 
   const handleVariantChange = (newVariantId: number) => {
     setSelectedVariantId(newVariantId);
@@ -311,27 +318,13 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
 
   return (
     <SafeAreaViewProvider style={styles.container} edges={['top']}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <BackIcon />
-        </TouchableOpacity>
-        <View style={styles.headerRight}>
-          <TouchableOpacity style={styles.headerIcon} onPress={handleWishlistToggle}>
-            <HeartIcon color={isInWishlist ? '#FF4444' : theme.colors.gray[500]} filled={isInWishlist} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.headerIcon} onPress={() => navigation.navigate('Bag')}>
-            <BagIcon />
-            {cartItems.length > 0 && (
-              <View style={styles.cartBadge}>
-                <Typography variant="textXs" style={styles.cartBadgeText}>
-                  {cartItems.length}
-                </Typography>
-              </View>
-            )}
-          </TouchableOpacity>
-        </View>
-      </View>
+      <CommonHeader 
+        title={product?.product?.productName}
+        showBackButton={true}
+        onWishlistPress={handleWishlistToggle}
+        onCartPress={() => navigation.navigate('Bag')}
+        isInWishlist={isInWishlist}
+      />
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* Product Image Section */}
@@ -391,9 +384,23 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
           </View> */}
           
           <View style={styles.priceContainer}>
-            <Typography variant="textXl" style={styles.price}>
-              ₹{product.price}
-            </Typography>
+            <View style={styles.priceRow}>
+              <Typography variant="textXl" style={styles.price}>
+                ₹{offerPrice || product.price}
+              </Typography>
+              {originalPrice && (
+                <Typography variant="textLg" style={styles.originalPrice}>
+                  ₹{originalPrice}
+                </Typography>
+              )}
+            </View>
+            {hasOffer && (
+              <View style={styles.offerBadge}>
+                <Typography variant="textXs" style={styles.offerBadgeText}>
+                  SPECIAL OFFER
+                </Typography>
+              </View>
+            )}
             <Typography variant="textSm" style={styles.priceLabel}>
               Price
             </Typography>
@@ -573,9 +580,30 @@ const styles = StyleSheet.create({
   priceContainer: {
     alignItems: 'flex-start',
   },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 12,
+  },
   price: {
     fontWeight: '600',
     color: theme.colors.gray[900],
+  },
+  originalPrice: {
+    textDecorationLine: 'line-through',
+    color: theme.colors.gray[400],
+    fontWeight: '400',
+  },
+  offerBadge: {
+    backgroundColor: theme.colors.error[100],
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 4,
+    marginTop: 8,
+  },
+  offerBadgeText: {
+    color: theme.colors.error[600],
+    fontWeight: '600',
   },
   priceLabel: {
     color: theme.colors.gray[500],

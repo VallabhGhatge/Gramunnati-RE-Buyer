@@ -20,6 +20,7 @@ import TermsPolicyIcon from '../assets/icons/TermsPolicyIcon';
 import WalletIcon from '../assets/icons/WalletIcon';
 import HeartIcon from '../assets/icons/HeartIcon';
 import { NavigationService } from '../utils/NavigationService';
+import CommonHeader from '../components/common/CommonHeader';
 
 // Icons for profile sections
 const BasicDetailsIcon = () => <PersonCardIcon width={20} height={20} />;

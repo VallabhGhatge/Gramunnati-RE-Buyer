@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -16,6 +16,7 @@ import { RootState, AppDispatch } from '../redux/store';
 import {
   useGetWeatherByCoordinatesQuery,
   useGetLocationNameQuery,
+  HourlyForecast,
 } from '../redux/apis/weather.api';
 import {
   setCurrentLocation,
@@ -30,6 +31,36 @@ import GPSIcon from '../assets/icons/GPSIcon';
 import CloudSunnyIcon from '../assets/icons/CloudSunnyIcon';
 import CloudDrizzleIcon from '../assets/icons/CloudDrizzleIcon';
 import WindIcon from '../assets/icons/WindIcon';
+
+const getHourlyDisplayData = (hourly: HourlyForecast[], limit: number) => {
+  if (!Array.isArray(hourly) || hourly.length === 0 || limit <= 0) {
+    return [];
+  }
+
+  const nowIndex = hourly.findIndex((forecast) => forecast.time === 'Now');
+
+  if (nowIndex === -1) {
+    return hourly.slice(0, limit);
+  }
+
+  const startIndex = Math.max(0, nowIndex - 4);
+  const beforeAndNow = hourly.slice(startIndex, nowIndex + 1);
+
+  let result = beforeAndNow;
+
+  if (result.length > limit) {
+    result = result.slice(result.length - limit);
+  }
+
+  const remaining = limit - result.length;
+
+  if (remaining > 0) {
+    const after = hourly.slice(nowIndex + 1, nowIndex + 1 + remaining);
+    result = result.concat(after);
+  }
+
+  return result;
+};
 
 const WeatherScreen = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -56,6 +87,13 @@ const WeatherScreen = () => {
   } = useGetLocationNameQuery(currentLocation!, {
     skip: !currentLocation,
   });
+
+  const hourlyDisplayData = useMemo(() => {
+    if (!weatherData?.hourly) {
+      return [];
+    }
+    return getHourlyDisplayData(weatherData.hourly, 12);
+  }, [weatherData?.hourly]);
 
   useEffect(() => {
     console.log('🔵 WeatherScreen Mounted, Initializing Location...');
@@ -201,9 +239,7 @@ const WeatherScreen = () => {
   };
 
   const renderTodayWeather = () => {
-    if (!weatherData) return null;
-
-    const { hourly } = weatherData;
+    if (!weatherData || hourlyDisplayData.length === 0) return null;
     
     return (
       <View style={styles.sectionContainer}>
@@ -227,7 +263,7 @@ const WeatherScreen = () => {
           style={styles.hourlyScrollView}
           contentContainerStyle={styles.hourlyContainer}
         >
-          {hourly.slice(0, 12).map((hour, index) => (
+          {hourlyDisplayData.map((hour, index) => (
             <View key={index} style={styles.hourlyCard}>
               <Typography variant="textXs" style={styles.hourlyTime}>
                 {hour.time}

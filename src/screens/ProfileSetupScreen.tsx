@@ -15,6 +15,7 @@ import { useCheckPincodeServiceabilityQuery, useGetPincodeDetailsQuery, useUpdat
 import { useDispatch } from 'react-redux';
 import { setUser } from '../redux/slices/auth.slice';
 import { stateOptions, stateCityData } from '../utils/locationData';
+import { getCurrentLanguage } from '../i18n';
 
 const ProfileSetupScreen = () => {
   const [firstName, setFirstName] = useState('');
@@ -134,6 +135,7 @@ const ProfileSetupScreen = () => {
         state: state,
         city: city,
         postal_code: pincode,
+        selected_language: getCurrentLanguage()
       }).unwrap();
 
       if (response.s.s) {
@@ -300,6 +302,7 @@ const ProfileSetupScreen = () => {
             onSelect={(value) => handleFieldChange('state', value, setState)}
             placeholder={t('profile.selectState')}
             style={styles.input}
+            disabled
           />
 
           <Typography variant="textSm" style={styles.label}>{t('profile.city')}</Typography>
@@ -312,6 +315,7 @@ const ProfileSetupScreen = () => {
             onSelect={(value) => handleFieldChange('city', value, setCity)}
             placeholder={t('profile.selectCity')}
             style={styles.input}
+            disabled
           />
 
           <Button

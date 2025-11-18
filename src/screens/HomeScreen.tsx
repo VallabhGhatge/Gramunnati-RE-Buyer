@@ -20,6 +20,7 @@ import { RootState } from '../redux/store';
 import Coconut from '../assets/images/Coconut.png';
 import ProductCard from '../components/common/ProductCard';
 import CommonHeader from '../components/common/CommonHeader';
+import { useGetMe } from '../hooks/useGetMe';
 const posterImageSource = require('../assets/images/Poster1.png');
 const poster2ImageSource = require('../assets/images/Poster2.png');
 const poster3 = require('../assets/images/poster3.png');
@@ -55,6 +56,7 @@ const HomeScreen = () => {
   const [selectedCategory, setSelectedCategory] = React.useState('All');
   const flatListRef = React.useRef<FlatList>(null);
   const { data, isLoading } = useGetCropsQuery();
+  const { userData } = useGetMe();
   const { data: productsData, isLoading: productsLoading } = useGetProductsQuery({
     page: 1,
     limit: 4,
@@ -64,6 +66,7 @@ const HomeScreen = () => {
     priceMax: undefined,
   });
   const { items: wishlistItems } = useSelector((state: RootState) => state.wishlist);
+  const firstName = userData?.basicDetails?.firstName?.trim();
 
   const renderPoster = ({ item, index }: { item: any; index: number }) => (
     <View style={[styles.posterCard, { width: posterWidth, backgroundColor: item.backgroundColor }]}>
@@ -117,6 +120,7 @@ const HomeScreen = () => {
             <View style={{ paddingVertical: 4, gap: 12, paddingHorizontal: 14, }}>
               <Typography variant='textLg' style={styles.title}>
                 👋🏼 {t('home.welcomeBack')}
+                {firstName ? `, ${firstName}` : ''}
               </Typography>
               <Input
                 value={searchValue}

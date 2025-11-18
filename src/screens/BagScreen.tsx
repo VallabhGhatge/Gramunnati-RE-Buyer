@@ -67,7 +67,7 @@ const BagScreen = ({ navigation }: any) => {
         createdBy: null,
         productName: item.product?.name,
         variantName: item.variant?.name,
-        price: item.variant?.price,
+        price: item.variant?.finalPrice,
         imageUrl: item.variant?.files?.[0]?.url || item.product?.files?.[0]?.url || 'https://via.placeholder.com/100'
       }));
       dispatch(setCartItems(transformedItems));

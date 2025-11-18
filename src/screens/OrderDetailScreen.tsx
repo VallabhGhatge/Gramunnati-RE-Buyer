@@ -299,39 +299,47 @@ const OrderDetailScreen = ({ route, navigation }: any) => {
                 Selling cost
               </Typography>
               <Typography variant="textMd" style={styles.priceValue}>
-                ₹{order.priceDetails?.total || 0}
+                ₹{order.priceSummary?.subTotal || '-'}
               </Typography>
             </View>
             <View style={styles.priceRow}>
               <Typography variant="textMd" style={styles.priceLabel}>
-                Listing cost
+                Amount Saved
               </Typography>
               <Typography variant="textMd" style={styles.priceValue}>
-                ₹0.00
+                ₹{order.priceSummary?.totalSavedAmount || '0'}
               </Typography>
             </View>
             <View style={styles.priceRow}>
               <Typography variant="textMd" style={styles.priceLabel}>
-                Delivery charges
+                Vat Percent
               </Typography>
               <Typography variant="textMd" style={styles.priceValue}>
-                ₹0.00
+                {order.priceSummary?.vatPercent || '-'}%
               </Typography>
             </View>
             <View style={styles.priceRow}>
               <Typography variant="textMd" style={styles.priceLabel}>
-                Handling cost
+                Platform-Fee Percent
               </Typography>
               <Typography variant="textMd" style={styles.priceValue}>
-                ₹0.00
+                {order.priceSummary?.platformFeePercent || '-'}%
               </Typography>
             </View>
             <View style={styles.priceRow}>
               <Typography variant="textMd" style={styles.priceLabel}>
-                Platform fee
+                Platform-Fee
               </Typography>
               <Typography variant="textMd" style={styles.priceValue}>
-                ₹0.00
+                ₹{order.priceSummary?.platformFee || '-'}
+              </Typography>
+            </View>
+            <View style={styles.priceRow}>
+              <Typography variant="textMd" style={styles.priceLabel}>
+                Shipping Fee
+              </Typography>
+              <Typography variant="textMd" style={styles.priceValue}>
+                ₹{order.priceSummary?.shippingFee || '-'}
               </Typography>
             </View>
             <View style={[styles.priceRow, styles.totalRow]}>
@@ -339,7 +347,7 @@ const OrderDetailScreen = ({ route, navigation }: any) => {
                 Total
               </Typography>
               <Typography variant="textMd" style={styles.totalValue}>
-                ₹{order.priceDetails?.total || 0}
+                ₹{order.priceSummary?.finalPayable || 0}
               </Typography>
             </View>
           </View>
@@ -355,7 +363,7 @@ const OrderDetailScreen = ({ route, navigation }: any) => {
               Paid by {order.paymentDetails?.paidBy} on {formatDate(order.paymentDetails?.paymentDate || '')}
             </Typography>
             <Typography variant="textMd" style={styles.paymentAmount}>
-              ₹{order.paymentDetails?.totalAmount || 0}
+              ₹{order.priceSummary?.finalPayable || 0}
             </Typography>
           </View>
         </View>
@@ -575,7 +583,7 @@ const styles = StyleSheet.create({
   },
   totalValue: {
     fontWeight: 'bold',
-    color: theme.colors.gray[500],
+    color: theme.colors.gray[900],
   },
   paymentContainer: {
     flexDirection: 'row',

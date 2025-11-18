@@ -356,4 +356,13 @@ export default {
     noFAQsFound: 'No FAQs found matching your search.',
     noFAQsAvailable: 'No FAQs available.',
   },
+  orderStatus: {
+    orderID: 'Order ID',
+    estimatedDelivery: 'Estimated Delivery',
+    orderDetailsMessage: "We've sent your order details to",
+    trackYourOrder: 'Track Your Order',
+    continueShopping: 'Continue Shopping',
+    orderConfirmed: 'Your order is confirmed!',
+    arrivingBy: 'Arriving by',
+  },
 }; 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   View, 
   Text, 
@@ -27,15 +27,6 @@ import CommonHeader from '../components/common/CommonHeader';
 
 const { width } = Dimensions.get('window');
 
-const mockDescription= {
-  about:["Antracol Fungicide is formulated with Propineb.",
-    "Antracol technical name - Propineb 70% WP",
-    "It is recognized for its wide-ranging efficacy in combating diseases that affect crops such as rice, chilli, grapes, potatoes, and a variety of other vegetables and fruits.",
-    "Propineb is a polymeric zinc-containing dithiocarbamate. Due to the release of zinc, the application of Antracol results in greening effect on the crop.",
-    "Antracol Fungicide helps to improve the quality of produce."
-  ]
-}
-
 const ProductDetailScreen = ({ route, navigation }: any) => {
   const { t } = useTranslation();
   const { productId, variantId } = route.params;
@@ -63,8 +54,9 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
   const { items: wishlistItems } = useSelector((state: RootState) => state.wishlist);
 
   const product = productData?.r?.data;
+  const productDetails = product?.product as { description?: string; variants?: any[] } | undefined;
   const images = product?.variantFiles || [];
-  const otherVariants = product?.product.variants || [];
+  const otherVariants = productDetails?.variants || [];
   
   const isInWishlist = wishlistItems.some(item => item.variantId === selectedVariantId);
   
@@ -275,26 +267,72 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
     </View>
   );
 
-  const renderDescription = () => (
-    <View style={styles.descriptionSection}>
-      <Typography variant="textMd" style={styles.sectionTitle}>
-        Description
-      </Typography>
-      <Typography variant="textSm" style={styles.subsectionTitle}>
-        About Product
-      </Typography>
-      <View style={styles.bulletPointsContainer}>
-        {mockDescription.about.map((point: string, index: number) => (
-          <View key={index} style={styles.bulletPoint}>
-            <View style={styles.bulletDot} />
-            <Typography variant="textXs" style={styles.bulletText}>
-              {point.trim()}
-            </Typography>
+  const rawDescription = useMemo(() => {
+    if (product?.description && typeof product.description === 'string') {
+      return product.description;
+    }
+    if (productDetails?.description && typeof productDetails.description === 'string') {
+      return productDetails.description;
+    }
+    return '';
+  }, [product?.description, productDetails?.description]);
+
+  const descriptionPoints = useMemo(() => {
+    if (!rawDescription) {
+      return [];
+    }
+
+    const segments = rawDescription
+      .split(/\r?\n+/)
+      .map((segment: string) => segment.trim())
+      .filter(Boolean);
+
+    if (segments.length === 0) {
+      return [];
+    }
+
+    if (segments.length === 1) {
+      const single = segments[0]
+        .split(/(?<=[.?!])\s+/)
+        .map((segment: string) => segment.trim())
+        .filter(Boolean);
+      return single.length > 1 ? single : segments;
+    }
+
+    return segments;
+  }, [rawDescription]);
+
+  const renderDescription = () => {
+    if (!rawDescription) {
+      return null;
+    }
+
+    const renderAsList = descriptionPoints.length > 1;
+
+    return (
+      <View style={styles.descriptionSection}>
+        <Typography variant="textMd" style={styles.sectionTitle}>
+          Description
+        </Typography>
+        {renderAsList ? (
+          <View style={styles.bulletPointsContainer}>
+            {descriptionPoints.map((point: string, index: number) => (
+              <View key={`${point}-${index}`} style={styles.bulletPoint}>
+                <View style={styles.bulletDot} />
+                <Typography variant="textXs" style={styles.bulletText}>
+                  {point}
+                </Typography>
+              </View>
+            ))}
           </View>
-        ))}
+        ) : (
+          <Typography variant="textXs" style={styles.bulletText}>
+            {rawDescription}
+          </Typography>
+        )}
       </View>
-    </View>
-  );
+    );
+  };
 
   if (isLoading) {
     return (
@@ -373,9 +411,9 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
             {product.product?.productName}
           </Typography>
           
-          <Typography variant="textSm" style={styles.productSubtitle}>
+          {/* <Typography variant="textSm" style={styles.productSubtitle}>
             {product.description}
-          </Typography>
+          </Typography> */}
           
           {/* <View style={styles.ratingContainer}>
             <Typography variant="textSm" style={styles.rating}>

@@ -11,6 +11,7 @@ export interface SplashItem {
   showWeather?: boolean;
   factTextKey?: string;
   factDetailKey?: string;
+  factDetailDynamic?: boolean;
 }
 
 export const splashData: SplashItem[] = [
@@ -37,6 +38,7 @@ export const splashData: SplashItem[] = [
     image: require('../assets/splash.png'),
     showWeather: true,
     factTextKey: 'splash.slide2.factText',
-    factDetailKey: 'splash.slide2.factDetail'
+    factDetailKey: 'splash.slide2.factDetail',
+    factDetailDynamic: true
   }
 ]; 

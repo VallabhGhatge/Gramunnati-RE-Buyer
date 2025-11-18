@@ -17,8 +17,7 @@ import Typography from '../components/ui/Typography';
 import theme from '../theme';
 import BackIcon from '../assets/icons/BackIcon';
 import Button from '../components/ui/Button';
-import StatusModal from '../components/common/StatusModal';
-import { usePlaceOrderMutation, useGetAddressesQuery } from '../redux/apis/auth.api';
+import { usePlaceOrderMutation, useGetAddressesQuery, useGetMeQuery } from '../redux/apis/auth.api';
 import { clearCart } from '../redux/slices/cart.slice';
 import LocationIcon from '../assets/icons/LocationIcon';
 import DownArrow from '../assets/icons/DownArrow';
@@ -38,16 +37,14 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
   const { selectedAddressId, cartSummary } = route.params;
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('UPI');
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
-  const [statusVisible, setStatusVisible] = useState(false);
-  const [statusVariant, setStatusVariant] = useState<'success' | 'warning' | 'error'>('success');
-  const [statusTitle, setStatusTitle] = useState('');
-  const [statusDescription, setStatusDescription] = useState<string | undefined>(undefined);
 
   const [placeOrder, { isLoading }] = usePlaceOrderMutation();
   const { data: addressesData } = useGetAddressesQuery();
+  const { data: userData } = useGetMeQuery();
   
   const addresses = addressesData?.r?.data || [];
   const selectedAddress = addresses.find((addr: any) => addr.id === selectedAddressId);
+  const userPhone = userData?.r?.data?.basicDetails?.phone || 'XXXXX XX3567';
 
   const paymentMethods = {
     UPI: [
@@ -82,18 +79,20 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
 
   const handlePlaceOrder = async () => {
     if (!selectedAddressId) {
-      setStatusVariant('error');
-      setStatusTitle(t('payment.addressRequired'));
-      setStatusDescription(t('payment.pleaseSelectAddress'));
-      setStatusVisible(true);
+      navigation.navigate('OrderStatusScreen', {
+        variant: 'error',
+        title: t('payment.addressRequired'),
+        message: t('payment.pleaseSelectAddress'),
+      });
       return;
     }
 
     if (!selectedPaymentMethod) {
-      setStatusVariant('error');
-      setStatusTitle(t('payment.paymentMethodRequired'));
-      setStatusDescription(t('payment.pleaseSelectPaymentMethod'));
-      setStatusVisible(true);
+      navigation.navigate('OrderStatusScreen', {
+        variant: 'error',
+        title: t('payment.paymentMethodRequired'),
+        message: t('payment.pleaseSelectPaymentMethod'),
+      });
       return;
     }
 
@@ -105,33 +104,42 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
       }).unwrap();
 
       if (result.s.s) {
-        setStatusVariant('success');
-        setStatusTitle(t('payment.orderPlacedSuccessfully'));
-        setStatusDescription(`${t('payment.orderNumber')}: ${result.r.data[0]?.orderNumber}`);
-        setStatusVisible(true);
-
         // Clear the cart
         dispatch(clearCart());
 
-        // Navigate to orders screen after successful order and reset Bag stack
-        setTimeout(() => {
-          // Reset Bag navigation stack to BagMain
-          navigation.dispatch(
-            CommonActions.reset({
-              index: 0,
-              routes: [{ name: 'BagMain' }],
-            })
-          );
-          // Navigate to Orders tab
-          navigation.getParent()?.navigate('Orders');
-        }, 2000);
+        const orderData = result.r.data[0];
+        
+        // Calculate estimated delivery date (7 days from now as default)
+        const estimatedDate = new Date();
+        estimatedDate.setDate(estimatedDate.getDate() + 7);
+        const deliveryDate = estimatedDate.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+
+        // Navigate to OrderStatusScreen with success data
+        navigation.navigate('OrderStatusScreen', {
+          variant: 'success',
+          title: t('orderStatus.orderConfirmed'),
+          orderNumber: orderData?.orderNumber || 'N/A',
+          estimatedDelivery: `${t('orderStatus.arrivingBy')} ${deliveryDate}`,
+          phoneNumber: userPhone,
+        });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to place order:', error);
-      setStatusVariant('error');
-      setStatusTitle(t('payment.failedToPlaceOrder'));
-      setStatusDescription(t('newAddress.pleaseTryAgain'));
-      setStatusVisible(true);
+      
+      // Check if it's a warning or error from API
+      const isWarning = error?.data?.s?.s === false && error?.data?.s?.m?.includes('warning');
+      
+      navigation.navigate('OrderStatusScreen', {
+        variant: isWarning ? 'warning' : 'error',
+        title: isWarning 
+          ? t('payment.orderPlacedWithWarning') || 'Order Placed with Warning'
+          : t('payment.failedToPlaceOrder'),
+        message: error?.data?.s?.m || t('newAddress.pleaseTryAgain'),
+      });
     }
   };
 
@@ -347,16 +355,6 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
           disabled={isLoading || !selectedAddressId || !selectedPaymentMethod}
         />
       </View>
-
-      <StatusModal 
-        visible={statusVisible}
-        variant={statusVariant}
-        title={statusTitle}
-        description={statusDescription}
-        primaryText={t('common.ok')}
-        onPrimary={() => setStatusVisible(false)}
-        onClose={() => setStatusVisible(false)}
-      />
     </SafeAreaViewProvider>
   );
 };

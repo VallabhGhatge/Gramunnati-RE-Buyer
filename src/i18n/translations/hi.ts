@@ -355,4 +355,13 @@ export default {
     noFAQsFound: 'आपकी खोज से मेल खाने वाले कोई FAQ नहीं मिले।',
     noFAQsAvailable: 'कोई FAQ उपलब्ध नहीं है।',
   },
+  orderStatus: {
+    orderID: 'ऑर्डर ID',
+    estimatedDelivery: 'अनुमानित डिलीवरी',
+    orderDetailsMessage: 'हमने आपके ऑर्डर का विवरण इसे भेज दिया है',
+    trackYourOrder: 'अपना ऑर्डर ट्रैक करें',
+    continueShopping: 'खरीदारी जारी रखें',
+    orderConfirmed: 'आपका ऑर्डर पुष्टि हो गया है!',
+    arrivingBy: 'तक पहुंच रहा है',
+  },
 }; 

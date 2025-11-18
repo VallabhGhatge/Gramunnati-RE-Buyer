@@ -355,4 +355,13 @@ export default {
     noFAQsFound: 'तुमच्या शोधाशी जुळणारे कोणतेही FAQ सापडले नाहीत.',
     noFAQsAvailable: 'कोणतेही FAQ उपलब्ध नाहीत.',
   },
+  orderStatus: {
+    orderID: 'ऑर्डर ID',
+    estimatedDelivery: 'अंदाजे डिलिव्हरी',
+    orderDetailsMessage: 'आम्ही तुमच्या ऑर्डरचा तपशील येथे पाठवला आहे',
+    trackYourOrder: 'तुमचा ऑर्डर ट्रॅक करा',
+    continueShopping: 'खरेदी सुरू ठेवा',
+    orderConfirmed: 'तुमचा ऑर्डर पुष्टी झाला आहे!',
+    arrivingBy: 'पर्यंत येत आहे',
+  },
 }; 

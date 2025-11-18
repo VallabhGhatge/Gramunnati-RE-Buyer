@@ -1,8 +1,9 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { View, StyleSheet, FlatList, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { skipToken } from '@reduxjs/toolkit/query';
 import theme from '../../theme';
 import Button from '../../components/ui/Button';
 import SplashItem from '../../components/splash/SplashItem';
@@ -11,6 +12,11 @@ import { AuthStackParamList } from '../../types/auth-stack-param.type';
 import { useTranslation } from 'react-i18next';
 import { storage } from '../../hooks/useMMKVStorage';
 import { useGuestLoginMutation } from '../../redux/apis/auth.api';
+import locationService, { LocationCoordinates } from '../../services/locationService';
+import {
+  useGetWeatherByCoordinatesQuery,
+  useGetLocationNameQuery,
+} from '../../redux/apis/weather.api';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -21,6 +27,59 @@ const SwipeableSplashScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const { t } = useTranslation();
   const [guestLogin] = useGuestLoginMutation();
+  const [hasWeatherPermission, setHasWeatherPermission] = useState(false);
+  const [locationCoordinates, setLocationCoordinates] = useState<LocationCoordinates | null>(null);
+  const [hasAttemptedPermission, setHasAttemptedPermission] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const initializeWeatherPreview = async () => {
+      try {
+        const result = await locationService.getCurrentLocation();
+
+        if (!isMounted) {
+          return;
+        }
+
+        if (result.granted && result.coordinates) {
+          setHasWeatherPermission(true);
+          setLocationCoordinates(result.coordinates);
+        } else {
+          setHasWeatherPermission(false);
+          setLocationCoordinates(null);
+        }
+      } catch (error) {
+        console.error('Failed to initialise splash weather preview:', error);
+        if (isMounted) {
+          setHasWeatherPermission(false);
+          setLocationCoordinates(null);
+        }
+      } finally {
+        if (isMounted) {
+          setHasAttemptedPermission(true);
+        }
+      }
+    };
+
+    initializeWeatherPreview();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const shouldFetchWeather = hasWeatherPermission && !!locationCoordinates;
+
+  const weatherQueryArg = shouldFetchWeather ? locationCoordinates : skipToken;
+
+  const {
+    data: splashWeatherData,
+    isLoading: splashWeatherLoading,
+    isFetching: splashWeatherFetching,
+  } = useGetWeatherByCoordinatesQuery(weatherQueryArg);
+
+  const { data: splashLocationName } = useGetLocationNameQuery(weatherQueryArg);
 
   const onViewableItemsChanged = ({ viewableItems }: any) => {
     if (viewableItems.length > 0) {
@@ -81,7 +140,19 @@ const SwipeableSplashScreen = () => {
         <FlatList
           ref={flatListRef}
           data={splashData}
-          renderItem={({ item }) => <SplashItem item={item} />}
+          renderItem={({ item }) => (
+            <SplashItem
+              item={item}
+              weatherData={splashWeatherData}
+              locationName={splashLocationName}
+              isWeatherVisible={
+                item.showWeather &&
+                hasAttemptedPermission &&
+                (!!splashWeatherData || splashWeatherLoading || splashWeatherFetching)
+              }
+              isWeatherLoading={item.showWeather && (splashWeatherLoading || splashWeatherFetching)}
+            />
+          )}
           keyExtractor={(item) => item.id}
           horizontal
           pagingEnabled

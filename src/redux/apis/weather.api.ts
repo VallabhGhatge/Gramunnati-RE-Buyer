@@ -226,7 +226,6 @@ function formatHourlyTime(timeString: string): string {
   const diffInHours = Math.floor((date.getTime() - now.getTime()) / (1000 * 60 * 60));
   
   if (diffInHours === 0) return 'Now';
-  if (diffInHours < 0) return 'Past';
   
   const hours = date.getHours();
   const period = hours >= 12 ? 'PM' : 'AM';

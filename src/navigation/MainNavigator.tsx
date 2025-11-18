@@ -26,6 +26,7 @@ import ProductDetailScreen from '../screens/ProductDetailScreen';
 import AddressSelectionScreen from '../screens/AddressSelectionScreen';
 import NewAddressScreen from '../screens/NewAddressScreen';
 import PaymentScreen from '../screens/PaymentScreen';
+import OrderStatusScreen from '../screens/OrderStatusScreen';
 import OrderDetailScreen from '../screens/OrderDetailScreen';
 import WishlistScreen from '../screens/WishlistScreen';
 import BasicDetailsScreen from '../screens/BasicDetailsScreen';
@@ -34,7 +35,7 @@ import CropDetailsScreen from '../screens/CropDetailsScreen';
 import LanguageSettingsScreen from '../screens/LanguageSettingsScreen';
 import HelpAndSupportScreen from '../screens/HelpAndSupport';
 import RaiseComplaintScreen from '../screens/RaiseComplaintScreen';
-import { useGetOnboardingStatusQuery } from '../redux/apis/auth.api';
+import { useGetOnboardingStatusQuery, useGetMeQuery } from '../redux/apis/auth.api';
 import { useGetWeatherByCoordinatesQuery } from '../redux/apis/weather.api';
 import { useSelector } from 'react-redux';
 import { RootState } from '../redux/store';
@@ -195,6 +196,7 @@ function BagStack() {
       <Stack.Screen name="AddressSelectionScreen" component={AddressSelectionScreen} />
       <Stack.Screen name="NewAddressScreen" component={NewAddressScreen} />
       <Stack.Screen name="PaymentScreen" component={PaymentScreen} />
+      <Stack.Screen name="OrderStatusScreen" component={OrderStatusScreen} />
     </Stack.Navigator>
   );
 }
@@ -227,6 +229,7 @@ function TabNavigator() {
           routeName === "AddressSelectionScreen" ||
           routeName === "NewAddressScreen" ||
           routeName === "PaymentScreen" ||
+          routeName === "OrderStatusScreen" ||
           routeName === "FertilizerCalculatorCropSelection" ||
           routeName === "FertilizerCalculator") {
           return null;
@@ -263,7 +266,8 @@ function TabNavigator() {
 
           if (routeName === 'AddressSelectionScreen' || 
               routeName === 'NewAddressScreen' || 
-              routeName === 'PaymentScreen') {
+              routeName === 'PaymentScreen' ||
+              routeName === 'OrderStatusScreen') {
             return {
               tabBarStyle: { display: 'none' }, // hide on checkout screens
             };
@@ -296,6 +300,18 @@ function TabNavigator() {
 function MainNavigator() {
   const { isGuest, isOnboardingComplete, } = useAuth();
   console.log("GUEST USER STATE:", { isGuest, isOnboardingComplete });
+  
+  // Fetch user data immediately when MainNavigator mounts (user is authenticated)
+  const { data: userData, isLoading: isLoadingUserData } = useGetMeQuery(undefined, {
+    skip: isGuest, // Skip if user is a guest
+  });
+
+  console.log("USER DATA FETCH STATUS:", { 
+    isLoadingUserData, 
+    hasUserData: !!userData,
+    isGuest 
+  });
+
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       {!isGuest && !isOnboardingComplete ? (

@@ -5,17 +5,37 @@ import WeatherWidget from './WeatherWidget';
 import { SplashItem as SplashItemType } from '../../data/splashData';
 import theme from '../../theme';
 import { useTranslation } from 'react-i18next';
+import { WeatherData } from '../../redux/apis/weather.api';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-interface SplashItemProps {
-  item: SplashItemType;
+interface LocationName {
+  name: string;
+  country: string;
+  state?: string;
+  postalCode?: string;
 }
 
-const SplashItem = ({ item }: SplashItemProps) => {
+interface SplashItemProps {
+  item: SplashItemType;
+  weatherData?: WeatherData;
+  locationName?: LocationName;
+  isWeatherVisible?: boolean;
+  isWeatherLoading?: boolean;
+}
+
+const SplashItem = ({
+  item,
+  weatherData,
+  locationName,
+  isWeatherVisible,
+  isWeatherLoading,
+}: SplashItemProps) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(20)).current;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+
+  const factDetailText = getFactDetailText(item, t, i18n.language);
 
   useEffect(() => {
     // Reset animations when item changes
@@ -77,18 +97,25 @@ const SplashItem = ({ item }: SplashItemProps) => {
 
             {/* Bottom Section */}
             <View style={styles.bottomSection}>
-              {item.factTextKey && item.factDetailKey && (
+              {item.factTextKey && factDetailText && (
                 <View style={styles.factRow}>
                   <Typography variant='textXs' style={styles.factTextStyle}>
                     {t(item.factTextKey)}
                   </Typography>
                   <View style={styles.factDivider} />
                   <Typography variant='textXs' style={styles.factDetailStyle}>
-                    {t(item.factDetailKey)}
+                    {factDetailText}
                   </Typography>
                 </View>
               )}
-              {item.showWeather && <WeatherWidget />}
+              {item.showWeather && isWeatherVisible ? (
+                <WeatherWidget
+                  hourlyData={weatherData?.hourly ?? []}
+                  currentTemperature={weatherData?.current.temperature}
+                  locationLabel={formatLocationLabel(locationName, weatherData)}
+                  isLoading={isWeatherLoading}
+                />
+              ) : null}
             </View>
           </Animated.View>
         </View>
@@ -167,5 +194,64 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
 });
+
+const formatLocationLabel = (locationName?: LocationName, weatherData?: WeatherData) => {
+  if (!locationName) {
+    return weatherData?.location.name || undefined;
+  }
+
+  const parts = [locationName.name];
+  if (locationName.state) {
+    parts.push(locationName.state);
+  }
+  if (locationName.country) {
+    parts.push(locationName.country);
+  }
+
+  return parts.filter(Boolean).join(', ');
+};
+
+const getFactDetailText = (
+  item: SplashItemType,
+  translate: (key: string) => string,
+  language?: string,
+) => {
+  if (item.factDetailDynamic) {
+    return formatDateTimeForLocale(language);
+  }
+
+  if (item.factDetailKey) {
+    return translate(item.factDetailKey);
+  }
+
+  return undefined;
+};
+
+const formatDateTimeForLocale = (language?: string) => {
+  const now = new Date();
+  const locale = language || 'en';
+  const fallbackLocale = 'en';
+
+  const formatWithFallback = (locales: string | string[], options: Intl.DateTimeFormatOptions) => {
+    try {
+      return new Intl.DateTimeFormat(locales, options).format(now);
+    } catch {
+      return new Intl.DateTimeFormat(fallbackLocale, options).format(now);
+    }
+  };
+
+  const datePart = formatWithFallback(locale, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+
+  const timePart = formatWithFallback(locale, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+  return `${datePart}\n${timePart}`;
+};
 
 export default SplashItem; 

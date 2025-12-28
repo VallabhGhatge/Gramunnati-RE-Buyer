@@ -1,5 +1,5 @@
-import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, FlatList, Dimensions, RefreshControl } from 'react-native';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { View, StyleSheet, ScrollView, TouchableOpacity, FlatList, Dimensions, RefreshControl, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import Typography from '../components/ui/Typography';
@@ -11,6 +11,7 @@ import FilterIcon from '../assets/icons/FilterIcon';
 import FiltersModal from '../components/common/FiltersModal';
 import { useGetProductsQuery } from '../redux/apis/auth.api';
 import ProductCard from '../components/common/ProductCard';
+import Button from '../components/ui/Button';
 
 const { width } = Dimensions.get('window');
 
@@ -26,18 +27,27 @@ const ProductListingsScreen = ({ route, navigation }: any) => {
   const [page, setPage] = useState(1);
   const [refreshing, setRefreshing] = useState(false);
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
+  const [allProducts, setAllProducts] = useState<any[]>([]);
+  const processedDataRef = useRef<string>('');
 
   // Debounce search query
   React.useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearchQuery(searchQuery);
       setPage(1); // Reset to page 1 when search changes
+      setAllProducts([]); // Clear products when search changes
     }, 500);
 
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const { data: productsData, isLoading, refetch } = useGetProductsQuery({
+  // Reset when filters change
+  useEffect(() => {
+    setPage(1);
+    setAllProducts([]);
+  }, [appliedFilters]);
+
+  const { data: productsData, isLoading, refetch, isFetching } = useGetProductsQuery({
     page,
     limit: 10,
     category,
@@ -51,22 +61,73 @@ const ProductListingsScreen = ({ route, navigation }: any) => {
     quantityMax: appliedFilters?.quantityRange?.max,
   });
 
+  // Accumulate products when new data arrives
+  useEffect(() => {
+    const dataKey = `${page}-${productsData?.r?.data?.data?.length || 0}`;
+    
+    console.log('📦 Effect triggered:', {
+      hasData: !!productsData?.r?.data?.data,
+      dataLength: productsData?.r?.data?.data?.length,
+      page,
+      allProductsLength: allProducts.length,
+      isLoading,
+      isFetching,
+      dataKey,
+      processedKey: processedDataRef.current
+    });
+
+    if (productsData?.r?.data?.data && dataKey !== processedDataRef.current) {
+      const newProducts = productsData.r.data.data;
+      console.log('📦 Processing products:', newProducts.length);
+      processedDataRef.current = dataKey;
+      
+      if (page === 1) {
+        // First page - replace all products
+        console.log('📦 Setting products for page 1');
+        setAllProducts(newProducts);
+      } else {
+        // Subsequent pages - append new products
+        console.log('📦 Appending products for page', page);
+        setAllProducts(prev => {
+          const existingIds = new Set(prev.map(p => p.id));
+          const uniqueNewProducts = newProducts.filter((p: any) => !existingIds.has(p.id));
+          console.log('📦 Adding', uniqueNewProducts.length, 'unique products');
+          return [...prev, ...uniqueNewProducts];
+        });
+      }
+    }
+  }, [productsData, page, isLoading, isFetching]);
+
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     setPage(1);
-    // Don't reset search query and filters on pull to refresh
+    setAllProducts([]);
+    processedDataRef.current = ''; // Reset processed data tracking
     await refetch();
     setRefreshing(false);
   }, [refetch]);
 
-  const handleLoadMore = useCallback(() => {
-    if (productsData?.r?.data?.pagination && 
-        page < productsData.r.data.pagination.totalPages) {
+  const handleLoadMore = () => {
+    const totalPages = productsData?.r?.data?.totalPages;
+    if (totalPages && page < totalPages && !isFetching) {
       setPage(prev => prev + 1);
     }
-  }, [page, productsData?.r?.data?.pagination]);
+  };
 
-  const products = productsData?.r?.data?.data || [];
+  const products = allProducts;
+  const totalPages = productsData?.r?.data?.totalPages || 0;
+  const hasMorePages = totalPages > 0 && page < totalPages;
+
+  console.log('🎨 Rendering:', {
+    productsLength: products.length,
+    isLoading,
+    isFetching,
+    page,
+    totalPages,
+    hasMorePages,
+    shouldShowList: !isLoading || page > 1,
+    apiDataLength: productsData?.r?.data?.data?.length
+  });
 
   const renderProductCard = ({ item }: { item: any }) => {
     // Handle different item types
@@ -136,6 +197,7 @@ const ProductListingsScreen = ({ route, navigation }: any) => {
             onPress={() => {
               setAppliedFilters(null);
               setPage(1);
+              setAllProducts([]);
             }}
             style={styles.clearFiltersButton}
           >
@@ -163,36 +225,69 @@ const ProductListingsScreen = ({ route, navigation }: any) => {
         </TouchableOpacity>
       </View>
 
-      <FlatList
-        data={products}
-        renderItem={renderProductCard}
-        keyExtractor={(item) => `${item.id}`}
-        numColumns={2}
-        columnWrapperStyle={styles.productRow}
-        contentContainerStyle={styles.productList}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            colors={[theme.colors.primary[600]]}
-          />
-        }
-        onEndReached={handleLoadMore}
-        onEndReachedThreshold={0.1}
-        ListEmptyComponent={
-          !isLoading ? (
-            <View style={styles.emptyContainer}>
-              <Typography variant="textLg" style={styles.emptyText}>
-                {t('products.noProductsFound')}
-              </Typography>
-              <Typography variant="textMd" style={styles.emptySubtext}>
-                {t('products.tryAdjustingFilters')}
-              </Typography>
-            </View>
-          ) : null
-        }
-      />
+      {/* Loading Indicator - Show when initially loading */}
+      {isLoading && page === 1 && (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={theme.colors.primary[600]} />
+          <Typography variant="textMd" style={styles.loadingText}>
+            Loading products...
+          </Typography>
+        </View>
+      )}
+
+      {/* Products List */}
+      {!isLoading || page > 1 ? (
+        <FlatList
+          data={products}
+          renderItem={renderProductCard}
+          keyExtractor={(item, index) => `${item.id}-${index}`}
+          numColumns={2}
+          columnWrapperStyle={products.length > 0 ? styles.productRow : undefined}
+          contentContainerStyle={styles.productList}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              colors={[theme.colors.primary[600]]}
+            />
+          }
+          ListEmptyComponent={
+            !isLoading && !isFetching ? (
+              <View style={styles.emptyContainer}>
+                <Typography variant="textLg" style={styles.emptyText}>
+                  {t('products.noProductsFound')}
+                </Typography>
+                <Typography variant="textMd" style={styles.emptySubtext}>
+                  {t('products.tryAdjustingFilters')}
+                </Typography>
+              </View>
+            ) : null
+          }
+          ListFooterComponent={
+            hasMorePages ? (
+              <View style={styles.loadMoreContainer}>
+                {isFetching && page > 1 ? (
+                  <ActivityIndicator size="small" color={theme.colors.primary[600]} />
+                ) : (
+                  <Button
+                    variant="outline"
+                    title="Load More"
+                    onPress={handleLoadMore}
+                    disabled={isFetching}
+                  />
+                )}
+              </View>
+            ) : products.length > 0 ? (
+              <View style={styles.endMessageContainer}>
+                <Typography variant="textSm" style={styles.endMessageText}>
+                  You've reached the end
+                </Typography>
+              </View>
+            ) : null
+          }
+        />
+      ) : null}
 
       <FiltersModal
         visible={showFilters}
@@ -302,5 +397,28 @@ const styles = StyleSheet.create({
   emptySubtext: {
     color: theme.colors.gray[500],
     textAlign: 'center',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  loadingText: {
+    color: theme.colors.gray[600],
+    marginTop: 12,
+  },
+  loadMoreContainer: {
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+  },
+  endMessageContainer: {
+    paddingVertical: 20,
+    alignItems: 'center',
+  },
+  endMessageText: {
+    color: theme.colors.gray[500],
+    fontStyle: 'italic',
   },
 });

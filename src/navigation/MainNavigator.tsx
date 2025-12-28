@@ -47,6 +47,7 @@ import Typography from '../components/ui/Typography';
 import theme from '../theme';
 import LinearGradient from 'react-native-linear-gradient';
 import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
+import ComplaintDetailsScreen from '../screens/ComplaintDetailsScreen';
 // If you haven't installed these, run: npm install react-native-vector-icons
 // import Ionicons from 'react-native-vector-icons/Ionicons';
 // import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -213,6 +214,7 @@ function ProfileStack() {
       <Stack.Screen name="LanguageScreen" component={LanguageSettingsScreen} />
       <Stack.Screen name="HelpAndSupport" component={HelpAndSupportScreen} />
       <Stack.Screen name="RaiseComplaint" component={RaiseComplaintScreen} />
+      <Stack.Screen name="ComplaintDetails" component={ComplaintDetailsScreen} />
     </Stack.Navigator>
   );
 }
@@ -231,7 +233,10 @@ function TabNavigator() {
           routeName === "PaymentScreen" ||
           routeName === "OrderStatusScreen" ||
           routeName === "FertilizerCalculatorCropSelection" ||
-          routeName === "FertilizerCalculator") {
+          routeName === "FertilizerCalculator" ||
+          routeName === "HelpAndSupport" ||
+          routeName === "ComplaintDetails" ||
+          routeName === "BagMain"){
           return null;
         }
         return <CustomTabBar {...props} />;
@@ -285,7 +290,7 @@ function TabNavigator() {
               routeName === 'CropDetails' ||
               routeName === 'LanguageScreen' ||
               routeName === 'HelpAndSupport' ||
-              routeName === 'RaiseComplaint') {
+              routeName === 'RaiseComplaint'){
             return {
               tabBarStyle: { display: 'none' }, // hide on profile sub-screens
             };

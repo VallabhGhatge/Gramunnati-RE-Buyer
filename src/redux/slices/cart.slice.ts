@@ -21,9 +21,15 @@ interface CartState {
   totalPrice: number;
   // Cart summary from API
   subTotal: number;
+  finalSubTotal: number;
+  totalSaved: number;
+  vatPercent: number;
   vatAmount: number;
   shippingFee: number;
+  platformFee: number;
+  handlingFee: number;
   total: number;
+  finalTotal: number;
   isLoading: boolean;
   error: string | null;
 }
@@ -33,9 +39,15 @@ const initialState: CartState = {
   totalItems: 0,
   totalPrice: 0,
   subTotal: 0,
+  finalSubTotal: 0,
+  totalSaved: 0,
   vatAmount: 0,
+  vatPercent: 0,
   shippingFee: 0,
+  platformFee: 0,
+  handlingFee: 0,
   total: 0,
+  finalTotal: 0,
   isLoading: false,
   error: null,
 };
@@ -52,15 +64,27 @@ const cartSlice = createSlice({
     setCartSummary: (state, action: PayloadAction<{
       totalQuantity: number;
       subTotal: number;
+      finalSubTotal: number;
+      total: number;
+      finalTotal: number;
+      totalSaved: number;
+      vatPercent: number;
       vatAmount: number;
       shippingFee: number;
-      total: number;
+      platformFee: number;
+      handlingFee: number;
     }>) => {
       state.totalItems = action.payload.totalQuantity;
       state.subTotal = action.payload.subTotal;
+      state.finalSubTotal = action.payload.finalSubTotal;
+      state.total = action.payload.total;
+      state.finalTotal = action.payload.finalTotal;
+      state.totalSaved = action.payload.totalSaved;
+      state.vatPercent = action.payload.vatPercent;
       state.vatAmount = action.payload.vatAmount;
       state.shippingFee = action.payload.shippingFee;
-      state.total = action.payload.total;
+      state.platformFee = action.payload.platformFee;
+      state.handlingFee = action.payload.handlingFee;
     },
     addCartItem: (state, action: PayloadAction<CartItem>) => {
       const existingItem = state.items.find(item => item.variantId === action.payload.variantId);
@@ -88,9 +112,15 @@ const cartSlice = createSlice({
       state.totalItems = 0;
       state.totalPrice = 0;
       state.subTotal = 0;
+      state.finalSubTotal = 0;
+      state.totalSaved = 0;
+      state.vatPercent = 0;
       state.vatAmount = 0;
       state.shippingFee = 0;
+      state.platformFee = 0;
+      state.handlingFee = 0;
       state.total = 0;
+      state.finalTotal = 0;
     },
     setLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;

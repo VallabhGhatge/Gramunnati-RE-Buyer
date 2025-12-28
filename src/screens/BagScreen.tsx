@@ -8,7 +8,8 @@ import {
   Image,
   SafeAreaView,
   Alert,
-  RefreshControl
+  RefreshControl,
+  Dimensions
 } from 'react-native';
 import { SafeAreaView as SafeAreaViewProvider } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -30,9 +31,21 @@ import {
 } from '../redux/slices/cart.slice';
 import { RootState } from '../redux/store';
 import Button from '../components/ui/Button';
-import { Trash2Icon } from 'lucide-nativewind';
+import { Trash2Icon, ChevronUpIcon, ChevronDownIcon } from 'lucide-nativewind';
 import StatusModal from '../components/common/StatusModal';
 import CommonHeader from '../components/common/CommonHeader';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  runOnJS,
+} from 'react-native-reanimated';
+import { GestureHandlerRootView, PanGestureHandler, PanGestureHandlerGestureEvent } from 'react-native-gesture-handler';
+
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+const MIN_SHEET_HEIGHT = 280;
+const MAX_SHEET_HEIGHT = 420;
 
 const BagScreen = ({ navigation }: any) => {
   const { t } = useTranslation();
@@ -42,6 +55,11 @@ const BagScreen = ({ navigation }: any) => {
   const [statusVariant, setStatusVariant] = useState<'success' | 'warning' | 'error'>('success');
   const [statusTitle, setStatusTitle] = useState('');
   const [statusDescription, setStatusDescription] = useState<string | undefined>(undefined);
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const translateY = useSharedValue(0);
+  const sheetHeight = useSharedValue(MIN_SHEET_HEIGHT);
+  const startHeight = useSharedValue(MIN_SHEET_HEIGHT);
 
   const { data: cartData, isLoading, refetch } = useGetCartQuery();
   const [updateCartItem, { isLoading: isUpdating }] = useUpdateCartItemMutation();
@@ -51,9 +69,15 @@ const BagScreen = ({ navigation }: any) => {
   const totalItems = useSelector((state: RootState) => state.cart.totalItems);
   const totalPrice = useSelector((state: RootState) => state.cart.totalPrice);
   const subTotal = useSelector((state: RootState) => state.cart.subTotal);
+  const finalSubTotal = useSelector((state: RootState) => state.cart.finalSubTotal);
+  const totalSaved = useSelector((state: RootState) => state.cart.totalSaved);
+  const vatPercent = useSelector((state: RootState) => state.cart.vatPercent);
   const vatAmount = useSelector((state: RootState) => state.cart.vatAmount);
   const shippingFee = useSelector((state: RootState) => state.cart.shippingFee);
+  const platformFee = useSelector((state: RootState) => state.cart.platformFee);
+  const handlingFee = useSelector((state: RootState) => state.cart.handlingFee);
   const total = useSelector((state: RootState) => state.cart.total);
+  const finalTotal = useSelector((state: RootState) => state.cart.finalTotal);
 
   useEffect(() => {
     if (cartData?.r?.data?.items) {
@@ -76,9 +100,15 @@ const BagScreen = ({ navigation }: any) => {
       dispatch(setCartSummary({
         totalQuantity: cartData.r.data.totalQuantity,
         subTotal: cartData.r.data.subTotal,
+        finalSubTotal: cartData.r.data.finalSubTotal,
+        total: cartData.r.data.total,
+        finalTotal: cartData.r.data.finalTotal,
+        totalSaved: cartData.r.data.totalSaved,
+        vatPercent: cartData.r.data.vatPercent,
         vatAmount: cartData.r.data.vatAmount,
         shippingFee: cartData.r.data.shippingFee,
-        total: cartData.r.data.total
+        platformFee: cartData.r.data.platformFee,
+        handlingFee: cartData.r.data.handlingFee
       }));
     }
   }, [cartData, dispatch]);
@@ -131,6 +161,54 @@ const BagScreen = ({ navigation }: any) => {
     dispatch(removeCartItem(cartItemId));
     await refetch();
   };
+
+  const toggleSheet = () => {
+    const newExpanded = !isExpanded;
+    setIsExpanded(newExpanded);
+    sheetHeight.value = withSpring(
+      newExpanded ? MAX_SHEET_HEIGHT : MIN_SHEET_HEIGHT,
+      {
+        damping: 50,
+        stiffness: 300,
+      }
+    );
+  };
+
+  const onGestureEvent = (event: PanGestureHandlerGestureEvent) => {
+    'worklet';
+    const { translationY, velocityY, state } = event.nativeEvent;
+    
+    if (state === 1) { // BEGIN state
+      startHeight.value = sheetHeight.value;
+    } else if (state === 2 || state === 4) { // ACTIVE or UNDETERMINED state
+      const newHeight = startHeight.value - translationY;
+      if (newHeight >= MIN_SHEET_HEIGHT && newHeight <= MAX_SHEET_HEIGHT) {
+        sheetHeight.value = newHeight;
+      }
+    } else if (state === 5) { // END state
+      const currentHeight = sheetHeight.value;
+      
+      if (velocityY < -500 || currentHeight > (MIN_SHEET_HEIGHT + MAX_SHEET_HEIGHT) / 2) {
+        sheetHeight.value = withSpring(MAX_SHEET_HEIGHT, {
+          damping: 50,
+          stiffness: 300,
+        });
+        runOnJS(setIsExpanded)(true);
+      } else {
+        sheetHeight.value = withSpring(MIN_SHEET_HEIGHT, {
+          damping: 50,
+          stiffness: 300,
+        });
+        runOnJS(setIsExpanded)(false);
+      }
+    }
+  };
+
+  const animatedSheetStyle = useAnimatedStyle(() => {
+    return {
+      height: sheetHeight.value,
+    };
+  });
 
   const renderCartItem = (item: any) => (
     <View key={item.id} style={styles.cartItem}>
@@ -210,85 +288,151 @@ const BagScreen = ({ navigation }: any) => {
   }
 
   return (
-    <SafeAreaViewProvider style={styles.container} edges={['top']}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <BackIcon />
-        </TouchableOpacity>
-        <Typography variant="displayXs" style={styles.headerTitle}>
-          {t('bag.myBag')}
-        </Typography>
-        <View style={styles.headerRight} />
-      </View>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaViewProvider style={styles.container} edges={['top']}>
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+            <BackIcon />
+          </TouchableOpacity>
+          <Typography variant="displayXs" style={styles.headerTitle}>
+            {t('bag.myBag')}
+          </Typography>
+          <View style={styles.headerRight} />
+        </View>
 
-      {cartItems.length === 0 ? (
-        renderEmptyCart()
-      ) : (
-        <>
-          <ScrollView
-            style={styles.scrollView}
-            refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
-            }
-          >
-            <View style={styles.cartItemsContainer}>
-              {cartItems.map(renderCartItem)}
-            </View>
-          </ScrollView>
-
-          {/* Cart Summary */}
-          <View style={styles.cartSummary}>
-            <Typography variant="textSm" style={{ fontWeight: '600', marginBottom: 16 }}>{t('bag.orderSummary')}</Typography>
-            <View style={styles.summaryRow}>
-              <Typography variant="textMd" style={styles.summaryLabel}>{t('bag.quantity')}</Typography>
-              <Typography variant="textMd" style={styles.totalPrice}>{totalItems} {t('bag.items')}</Typography>
-            </View>
-            <View style={styles.summaryRow}>
-              <Typography variant="textMd" style={styles.summaryLabel}>{t('bag.subTotal')}</Typography>
-              <Typography variant="textMd" style={styles.totalPrice}>₹ {subTotal.toLocaleString()}</Typography>
-            </View>
-            <View style={styles.summaryRow}>
-              <Typography variant="textMd" style={styles.summaryLabel}>{t('bag.vat')}</Typography>
-              <Typography variant="textMd" style={styles.totalPrice}>₹ {vatAmount.toLocaleString()}</Typography>
-            </View>
-            <View style={[styles.summaryRow, { marginBottom: 20 }]}>
-              <Typography variant="textMd" style={styles.summaryLabel}>{t('bag.shippingFee')}</Typography>
-              <Typography variant="textMd" style={styles.totalPrice}>₹ {shippingFee.toLocaleString()}</Typography>
-            </View>
-            <View style={[styles.summaryRow, { marginBottom: 16 }]}>
-              <Typography variant="textMd" style={{ color: theme.colors.gray[800], fontWeight: '700' }}>{t('bag.total')}</Typography>
-              <Typography variant="textMd" style={{}}>₹ {total.toLocaleString()}</Typography>
-            </View>
-            <TouchableOpacity
-              style={styles.checkoutButton}
-              onPress={() => navigation.navigate('AddressSelectionScreen', {
-                cartSummary: {
-                  subTotal,
-                  vatAmount,
-                  shippingFee,
-                  total,
-                  totalItems
-                }
-              })}
+        {cartItems.length === 0 ? (
+          renderEmptyCart()
+        ) : (
+          <>
+            <ScrollView
+              style={styles.scrollView}
+              contentContainerStyle={{ paddingBottom: MIN_SHEET_HEIGHT + 20 }}
+              refreshControl={
+                <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+              }
             >
-              <Typography variant="textMd" style={styles.checkoutButtonText}>
-                {t('bag.proceedToCheckout')}
-              </Typography>
-            </TouchableOpacity>
-          </View>
-        </>
-      )}
-      <StatusModal
-        visible={statusVisible}
-        variant={statusVariant}
-        title={statusTitle}
-        description={statusDescription}
-        primaryText={t('bag.finish')}
-        onPrimary={() => setStatusVisible(false)}
-        onClose={() => setStatusVisible(false)}
-      />
-    </SafeAreaViewProvider>
+              <View style={styles.cartItemsContainer}>
+                {cartItems.map(renderCartItem)}
+              </View>
+            </ScrollView>
+
+            {/* Draggable Bottom Sheet - Cart Summary */}
+            <PanGestureHandler onGestureEvent={onGestureEvent}>
+              <Animated.View style={[styles.cartSummary, animatedSheetStyle]}>
+                {/* Drag Handle */}
+                <TouchableOpacity onPress={toggleSheet} style={styles.dragHandleContainer}>
+                  <View style={styles.dragHandle} />
+                  <View style={styles.headerRow}>
+                    <Typography variant="textSm" style={{ fontWeight: '600' }}>{t('bag.orderSummary')}</Typography>
+                    {isExpanded ? (
+                      <ChevronDownIcon size={20} color={theme.colors.gray[600]} />
+                    ) : (
+                      <ChevronUpIcon size={20} color={theme.colors.gray[600]} />
+                    )}
+                  </View>
+                </TouchableOpacity>
+
+                <ScrollView 
+                  style={styles.summaryContent}
+                  showsVerticalScrollIndicator={false}
+                  bounces={false}
+                >
+                  <View style={styles.summaryRow}>
+                    <Typography variant="textMd" style={styles.summaryLabel}>{t('bag.quantity')}</Typography>
+                    <Typography variant="textMd" style={styles.totalPrice}>{totalItems} {t('bag.items')}</Typography>
+                  </View>
+                  <View style={styles.summaryRow}>
+                    <Typography variant="textMd" style={styles.summaryLabel}>{t('bag.subTotal')}</Typography>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      {subTotal !== finalSubTotal && (
+                        <Typography variant="textSm" style={[styles.totalPrice, { textDecorationLine: 'line-through', color: theme.colors.gray[400] }]}>
+                          ₹ {subTotal.toLocaleString()}
+                        </Typography>
+                      )}
+                      <Typography variant="textMd" style={styles.totalPrice}>₹ {finalSubTotal.toLocaleString()}</Typography>
+                    </View>
+                  </View>
+                  {totalSaved > 0 && (
+                    <View style={styles.summaryRow}>
+                      <Typography variant="textMd" style={[styles.summaryLabel, { color: theme.colors.success[600] }]}>Total Saved</Typography>
+                      <Typography variant="textMd" style={[styles.totalPrice, { color: theme.colors.success[600] }]}>- ₹ {totalSaved.toLocaleString()}</Typography>
+                    </View>
+                  )}
+                  {/* {vatAmount > 0 && (
+                    <View style={styles.summaryRow}>
+                      <Typography variant="textMd" style={styles.summaryLabel}>
+                        {t('bag.vat')} {vatPercent > 0 && `(${vatPercent}%)`}
+                      </Typography>
+                      <Typography variant="textMd" style={styles.totalPrice}>₹ {vatAmount.toLocaleString()}</Typography>
+                    </View>
+                  )} */}
+                  {platformFee > 0 && (
+                    <View style={styles.summaryRow}>
+                      <Typography variant="textMd" style={styles.summaryLabel}>Platform Fee</Typography>
+                      <Typography variant="textMd" style={styles.totalPrice}>₹ {platformFee.toLocaleString()}</Typography>
+                    </View>
+                  )}
+                  {/* {handlingFee > 0 && (
+                    <View style={styles.summaryRow}>
+                      <Typography variant="textMd" style={styles.summaryLabel}>Handling Fee</Typography>
+                      <Typography variant="textMd" style={styles.totalPrice}>₹ {handlingFee.toLocaleString()}</Typography>
+                    </View>
+                  )} */}
+                  <View style={[styles.summaryRow, { marginBottom: 20 }]}>
+                    <Typography variant="textMd" style={styles.summaryLabel}>{t('bag.shippingFee')}</Typography>
+                    <Typography variant="textMd" style={styles.totalPrice}>₹ {shippingFee.toLocaleString()}</Typography>
+                  </View>
+                  <View style={[styles.summaryRow, { marginBottom: 16 }]}>
+                    <Typography variant="textMd" style={{ color: theme.colors.gray[800], fontWeight: '700' }}>{t('bag.total')}</Typography>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      {total !== finalTotal && (
+                        <Typography variant="textSm" style={{ textDecorationLine: 'line-through', color: theme.colors.gray[400], fontWeight: '600' }}>
+                          ₹ {total.toLocaleString()}
+                        </Typography>
+                      )}
+                      <Typography variant="textMd" style={{ fontWeight: '700' }}>₹ {finalTotal.toLocaleString()}</Typography>
+                    </View>
+                  </View>
+                </ScrollView>
+
+                <TouchableOpacity
+                  style={styles.checkoutButton}
+                  onPress={() => navigation.navigate('AddressSelectionScreen', {
+                    cartSummary: {
+                      subTotal,
+                      finalSubTotal,
+                      totalSaved,
+                      vatPercent,
+                      vatAmount,
+                      shippingFee,
+                      platformFee,
+                      handlingFee,
+                      total,
+                      finalTotal,
+                      totalItems
+                    }
+                  })}
+                >
+                  <Typography variant="textMd" style={styles.checkoutButtonText}>
+                    {t('bag.proceedToCheckout')}
+                  </Typography>
+                </TouchableOpacity>
+              </Animated.View>
+            </PanGestureHandler>
+          </>
+        )}
+        <StatusModal
+          visible={statusVisible}
+          variant={statusVariant}
+          title={statusTitle}
+          description={statusDescription}
+          primaryText={t('bag.finish')}
+          onPrimary={() => setStatusVisible(false)}
+          onClose={() => setStatusVisible(false)}
+        />
+      </SafeAreaViewProvider>
+    </GestureHandlerRootView>
   );
 };
 
@@ -434,11 +578,41 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   cartSummary: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
     backgroundColor: 'white',
-    padding: 16,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 16,
     paddingBottom: 16,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.gray[200],
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  dragHandleContainer: {
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
+  dragHandle: {
+    width: 40,
+    height: 4,
+    backgroundColor: theme.colors.gray[300],
+    borderRadius: 2,
+    marginBottom: 12,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    width: '100%',
+    marginBottom: 8,
+  },
+  summaryContent: {
+    flex: 1,
   },
   summaryRow: {
     flexDirection: 'row',

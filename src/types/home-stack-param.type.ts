@@ -10,4 +10,5 @@ export type RootStackParamList = {
   NewAddressScreen: undefined;
   HelpAndSupport: undefined;
   RaiseComplaint: undefined;
+  ComplaintDetails:{ complaint: any } | undefined;
 };

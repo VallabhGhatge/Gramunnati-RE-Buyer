@@ -49,7 +49,7 @@ export default {
     termsAndPolicies: 'Terms and Policies',
     logOut: 'Log Out',
     setupYour: 'Set up your',
-    farmingProfile: 'farming profile',
+    farmingProfile: 'Set your profile',
     journeyStarts: 'Your journey to easier farming starts here',
     firstName: 'First name',
     enterFirstName: 'Enter your first name',

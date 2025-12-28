@@ -214,7 +214,7 @@ const HomeScreen = () => {
                   {t('home.shopByCropType')}
                 </Typography>
                 <TouchableOpacity
-                  onPress={() => (navigation as any).navigate('ProductListings', { category: 'All Crops' })}
+                  onPress={() => (navigation as any).navigate('ProductListings')}
                 >
                   <Typography variant="textSm" style={styles.viewAllText}>
                     {t('home.viewAll')}

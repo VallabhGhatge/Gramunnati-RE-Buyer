@@ -62,8 +62,8 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
   
   // Check if current variant has an offer
   const currentVariant = otherVariants.find((v: any) => v.id === selectedVariantId);
-  const hasOffer = currentVariant?.offers?.length > 0 && currentVariant.offers[0]?.offerPrice;
-  const offerPrice = hasOffer ? currentVariant.offers[0].offerPrice : null;
+  const hasOffer = currentVariant?.offerPercentage > 0;
+  const offerPrice = hasOffer ? currentVariant.finalPrice: null;
   const originalPrice = hasOffer ? currentVariant.price : null;
 
   const handleVariantChange = (newVariantId: number) => {
@@ -224,7 +224,7 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
                   selectedVariantId === variant.id && styles.selectedVariantButtonText
                 ]}
               >
-                ₹{variant.price || product?.price}
+                ₹{variant.finalPrice ||variant.price || product?.price}
               </Typography>
               <Typography
                 variant="textXs"
@@ -422,6 +422,9 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
           </View> */}
           
           <View style={styles.priceContainer}>
+            <Typography variant="textSm" style={styles.priceLabel}>
+              Price
+            </Typography>
             <View style={styles.priceRow}>
               <Typography variant="textXl" style={styles.price}>
                 ₹{offerPrice || product.price}
@@ -439,9 +442,7 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
                 </Typography>
               </View>
             )}
-            <Typography variant="textSm" style={styles.priceLabel}>
-              Price
-            </Typography>
+            
           </View>
         </View>
 

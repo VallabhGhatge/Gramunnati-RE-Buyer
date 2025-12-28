@@ -1,6 +1,8 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from '@reduxjs/toolkit/query';
 import { storage } from '../../hooks/useMMKVStorage';
 import { getTrackingId } from '../../utils/device';
+import { triggerLogout } from '../../context/AuthContext';
 
 // Types for Crop Care API
 interface RequestMetadata {
@@ -76,19 +78,42 @@ const getBaseRequest = () => ({
   },
 });
 
+// Base query configuration
+const baseQuery = fetchBaseQuery({
+  baseUrl: 'https://bedev-gramunnati.4mindia.com',
+  prepareHeaders: (headers) => {
+    const token = storage.getString('accessToken');
+    if (token) {
+      headers.set('authorization', `Bearer ${token}`);
+    }
+    return headers;
+  },
+});
+
+// Custom base query with automatic logout on 401
+const baseQueryWithReauth: BaseQueryFn<
+  string | FetchArgs,
+  unknown,
+  FetchBaseQueryError
+> = async (args, api, extraOptions) => {
+  const result = await baseQuery(args, api, extraOptions);
+  
+  // Check for 401 Unauthorized error
+  if (result.error && result.error.status === 401) {
+    console.log('🔴 401 Unauthorized (Crop Care API) - Triggering logout');
+    
+    setTimeout(() => {
+      triggerLogout();
+    }, 100);
+  }
+  
+  return result;
+};
+
 // Create the Crop Care API slice
 export const cropCareApi = createApi({
   reducerPath: 'cropCareApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: 'http://13.233.246.102:3000',
-    prepareHeaders: (headers) => {
-      const token = storage.getString('accessToken');
-      if (token) {
-        headers.set('authorization', `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
+  baseQuery: baseQueryWithReauth,
   tagTypes: ['CropStages', 'CropStageDetails'],
   endpoints: (builder) => ({
     getCropStages: builder.query<CropStagesResponse, string>({

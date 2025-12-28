@@ -1,7 +1,9 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from '@reduxjs/toolkit/query';
 import { storage } from '../../hooks/useMMKVStorage';
 import { getTrackingId, getDeviceId } from '../../utils/device';
 import { ComplaintsListResponse, CreateComplaintRequest, CreateComplaintResponse } from '../../types/complaint.type';
+import { triggerLogout } from '../../context/AuthContext';
 
 // Types for request and response
 interface RequestMetadata {
@@ -184,13 +186,11 @@ interface Product {
 interface ProductsResponse extends BaseResponse {
   r: {
     data: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
       data: Product[];
-      pagination: {
-        currentPage: number;
-        totalPages: number;
-        totalItems: number;
-        itemsPerPage: number;
-      };
     };
   };
 }
@@ -312,10 +312,15 @@ interface CartSummaryItem {
 interface CartSummaryData {
   totalQuantity: number;
   subTotal: number;
+  finalSubTotal: number;
+  total: number;
+  finalTotal: number;
+  totalSaved: number;
   vatPercent: number;
   vatAmount: number;
   shippingFee: number;
-  total: number;
+  platformFee: number;
+  handlingFee: number;
   items: CartSummaryItem[];
 }
 
@@ -383,7 +388,6 @@ interface PlaceOrderRequest {
   r: {
     addressId: number;
     paymentMethod: string;
-    shippingFee: number;
   };
 }
 
@@ -426,6 +430,14 @@ interface Order {
   placedAt: string;
   totalAmount: number;
   items: OrderItem[];
+  payment?: {
+    paymentId: number;
+    transactionId: string;
+    status: string;
+    provider: string;
+    amount: number;
+    method: string;
+  };
 }
 
 interface OrdersListResponse extends BaseResponse {
@@ -645,19 +657,43 @@ const getBaseRequest = () => ({
   },
 });
 
+// Base query configuration
+const baseQuery = fetchBaseQuery({
+  baseUrl: 'https://bedev-gramunnati.4mindia.com',
+  prepareHeaders: (headers) => {
+    const token = storage.getString('accessToken');
+    if (token) {
+      headers.set('authorization', `Bearer ${token}`);
+    }
+    return headers;
+  },
+});
+
+// Custom base query with automatic logout on 401
+const baseQueryWithReauth: BaseQueryFn<
+  string | FetchArgs,
+  unknown,
+  FetchBaseQueryError
+> = async (args, api, extraOptions) => {
+  const result = await baseQuery(args, api, extraOptions);
+  
+  // Check for 401 Unauthorized error
+  if (result.error && result.error.status === 401) {
+    console.log('🔴 401 Unauthorized - Triggering logout');
+    
+    // Trigger logout after a small delay to allow the error to be processed
+    setTimeout(() => {
+      triggerLogout();
+    }, 100);
+  }
+  
+  return result;
+};
+
 // Create the API slice
 export const authApi = createApi({
   reducerPath: 'authApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: 'http://13.233.246.102:3000',
-    prepareHeaders: (headers) => {
-      const token = storage.getString('accessToken');
-      if (token) {
-        headers.set('authorization', `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
+  baseQuery: baseQueryWithReauth,
   tagTypes: ['Cart', 'Orders', 'Addresses'],
   endpoints: (builder) => ({
     sendOtp: builder.mutation<SendOtpResponse, string>({
@@ -859,7 +895,7 @@ export const authApi = createApi({
       query: (pincode) => {
         console.log('🔵 Check Pincode Serviceability Request:', pincode);
         return {
-          url: `http://13.233.246.102:3000/pincodes/${pincode}/check`,
+          url: `https://bedev-gramunnati.4mindia.com/pincodes/${pincode}/check`,
           method: 'GET',
           headers: {
             'accept': '*/*',
@@ -880,7 +916,7 @@ export const authApi = createApi({
       query: (pincode) => {
         console.log('🔵 Get Pincode Details Request:', pincode);
         return {
-          url: `http://13.233.246.102:3000/pincodes/${pincode}/validate`,
+          url: `https://bedev-gramunnati.4mindia.com/pincodes/${pincode}/validate`,
           method: 'GET',
           headers: {
             'accept': '*/*',
@@ -977,7 +1013,7 @@ export const authApi = createApi({
 
     getProductDetail: builder.query<ProductDetailResponse, { productId: number; variantId: number }>({
       query: ({ productId, variantId }) => {
-        const url = `http://13.233.246.102:3000/buyer/product-management/${productId}/variant/${variantId}`;
+        const url = `https://bedev-gramunnati.4mindia.com/buyer/product-management/${productId}/variant/${variantId}`;
         console.log('🔵 Get Product Detail Request:', url);
         return {
           url,
@@ -1026,7 +1062,7 @@ export const authApi = createApi({
 
     getCart: builder.query<GetCartResponse, void>({
       query: () => ({
-        url: 'http://13.233.246.102:3000/buyer/my-bag/cart-summary',
+        url: 'https://bedev-gramunnati.4mindia.com/buyer/my-bag/cart-summary',
         method: 'GET',
       }),
       async onQueryStarted(_, { queryFulfilled }) {

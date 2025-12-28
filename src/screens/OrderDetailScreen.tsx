@@ -251,12 +251,12 @@ const OrderDetailScreen = ({ route, navigation }: any) => {
             Order Status
           </Typography>
           {renderStatusTimeline()}
-          <Button
+          {/* <Button
             title="Cancel Order"
             variant="outline"
             style={styles.cancelButton}
             onPress={() => { }}
-          />
+          /> */}
         </View>
 
         {/* Shipping Details */}

@@ -99,8 +99,7 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
     try {
       const result = await placeOrder({
         addressId: selectedAddressId,
-        paymentMethod: selectedPaymentMethod,
-        shippingFee: cartSummary?.shippingFee || 80
+        paymentMethod: selectedPaymentMethod
       }).unwrap();
 
       if (result.s.s) {
@@ -314,33 +313,85 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
 
         {/* Order Summary Section */}
         <View style={styles.section}>
-          <Typography variant="textMd" style={[styles.sectionTitle,{paddingHorizontal:16}]}>
+          <Typography variant="textMd" style={[styles.sectionTitle,{paddingHorizontal:16, marginBottom: 12}]}>
             {t('bag.orderSummary')}
           </Typography>
           <View style={styles.summaryCard}>
+            {cartSummary?.totalItems && (
+              <View style={styles.summaryRow}>
+                <Typography variant="textSm" style={styles.summaryLabel}>{t('bag.quantity')}</Typography>
+                <Typography variant="textSm" style={styles.summaryValue}>
+                  {cartSummary.totalItems} {t('bag.items')}
+                </Typography>
+              </View>
+            )}
             <View style={styles.summaryRow}>
               <Typography variant="textSm" style={styles.summaryLabel}>{t('bag.subTotal')}</Typography>
-              <Typography variant="textSm" style={styles.summaryValue}>
-                ₹{cartSummary?.subTotal?.toLocaleString() || '0'}
-              </Typography>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {cartSummary?.subTotal !== cartSummary?.finalSubTotal && cartSummary?.subTotal && (
+                  <Typography variant="textXs" style={[styles.summaryValue, { textDecorationLine: 'line-through', color: theme.colors.gray[400] }]}>
+                    ₹{cartSummary.subTotal.toLocaleString()}
+                  </Typography>
+                )}
+                <Typography variant="textSm" style={styles.summaryValue}>
+                  ₹{cartSummary?.finalSubTotal?.toLocaleString() || cartSummary?.subTotal?.toLocaleString() || '0'}
+                </Typography>
+              </View>
             </View>
-            <View style={styles.summaryRow}>
-              <Typography variant="textSm" style={styles.summaryLabel}>{t('bag.vat')}</Typography>
-              <Typography variant="textSm" style={styles.summaryValue}>
-                ₹{cartSummary?.vatAmount?.toLocaleString() || '0.00'}
-              </Typography>
-            </View>
+            {cartSummary?.totalSaved && cartSummary.totalSaved > 0 && (
+              <View style={styles.summaryRow}>
+                <Typography variant="textSm" style={[styles.summaryLabel, { color: theme.colors.success[600] }]}>
+                  Total Saved
+                </Typography>
+                <Typography variant="textSm" style={[styles.summaryValue, { color: theme.colors.success[600] }]}>
+                  - ₹{cartSummary.totalSaved.toLocaleString()}
+                </Typography>
+              </View>
+            )}
+            {/* {cartSummary?.vatAmount && cartSummary.vatAmount > 0 && (
+              <View style={styles.summaryRow}>
+                <Typography variant="textSm" style={styles.summaryLabel}>
+                  {t('bag.vat')} {cartSummary?.vatPercent && cartSummary.vatPercent > 0 ? `(${cartSummary.vatPercent}%)` : ''}
+                </Typography>
+                <Typography variant="textSm" style={styles.summaryValue}>
+                  ₹{cartSummary.vatAmount.toLocaleString()}
+                </Typography>
+              </View>
+            )} */}
+            {cartSummary?.platformFee && cartSummary.platformFee > 0 && (
+              <View style={styles.summaryRow}>
+                <Typography variant="textSm" style={styles.summaryLabel}>Platform Fee</Typography>
+                <Typography variant="textSm" style={styles.summaryValue}>
+                  ₹{cartSummary.platformFee.toLocaleString()}
+                </Typography>
+              </View>
+            )}
+            {/* {cartSummary?.handlingFee && cartSummary.handlingFee > 0 && (
+              <View style={styles.summaryRow}>
+                <Typography variant="textSm" style={styles.summaryLabel}>Handling Fee</Typography>
+                <Typography variant="textSm" style={styles.summaryValue}>
+                  ₹{cartSummary.handlingFee.toLocaleString()}
+                </Typography>
+              </View>
+            )} */}
             <View style={styles.summaryRow}>
               <Typography variant="textSm" style={styles.summaryLabel}>{t('bag.shippingFee')}</Typography>
               <Typography variant="textSm" style={styles.summaryValue}>
-                ₹{cartSummary?.shippingFee?.toLocaleString() || '80'}
+                ₹{cartSummary?.shippingFee?.toLocaleString() || '0'}
               </Typography>
             </View>
             <View style={[styles.summaryRow, styles.totalRow]}>
               <Typography variant="textMd" style={styles.totalLabel}>{t('bag.total')}</Typography>
-              <Typography variant="textLg" style={styles.totalValue}>
-                ₹{cartSummary?.total?.toLocaleString() || '0'}
-              </Typography>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {cartSummary?.total !== cartSummary?.finalTotal && cartSummary?.total && (
+                  <Typography variant="textSm" style={{ textDecorationLine: 'line-through', color: theme.colors.gray[400], fontWeight: '600' }}>
+                    ₹{cartSummary.total.toLocaleString()}
+                  </Typography>
+                )}
+                <Typography variant="textLg" style={styles.totalValue}>
+                  ₹{cartSummary?.finalTotal?.toLocaleString() || cartSummary?.total?.toLocaleString() || '0'}
+                </Typography>
+              </View>
             </View>
           </View>
         </View>

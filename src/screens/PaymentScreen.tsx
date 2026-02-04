@@ -295,7 +295,7 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
         </View>
 
         {/* Payment Methods Section */}
-        <View style={styles.section}>
+        {/* <View style={styles.section}>
           <Typography variant="textMd" style={[styles.sectionTitle, {paddingHorizontal:16, marginBottom:16}]}>
             {t('payment.paymentMethods')}
           </Typography>
@@ -309,7 +309,7 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({ navigation, route }) => {
             };
             return renderPaymentSection(sectionTitles[key as keyof typeof sectionTitles], methods, key);
           })}
-        </View>
+        </View> */}
 
         {/* Order Summary Section */}
         <View style={styles.section}>

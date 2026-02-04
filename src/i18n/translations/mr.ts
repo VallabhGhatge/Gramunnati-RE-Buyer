@@ -13,6 +13,8 @@ export default {
     ok: 'ठीक आहे',
     selectLanguage: 'कृपया एक भाषा निवडा',
     languageUpdated: 'भाषा यशस्वीरित्या अद्यतनित केली',
+    done: 'पूर्ण',
+    loading: 'लोड होत आहे...',
   },
   auth: {
     welcome: 'स्वागत आहे',
@@ -278,6 +280,7 @@ export default {
     failedToAddToCart: 'कार्टमध्ये आयटम जोडण्यात अयशस्वी',
     addToCart: 'कार्टमध्ये जोडा',
     buyNow: 'आता खरेदी करा',
+     comboItems: 'आयटम'
   },
   home: {
     welcomeBack: 'परत स्वागत आहे',
@@ -364,4 +367,31 @@ export default {
     orderConfirmed: 'तुमचा ऑर्डर पुष्टी झाला आहे!',
     arrivingBy: 'पर्यंत येत आहे',
   },
+  farmDetails:{
+    farmNameRequired:"शेताचे नाव आवश्यक आहे",
+    gatNumberRequired:"GAT क्रमांक आवश्यक आहे",
+    areaRequired:"क्षेत्र आवश्यक आहे",
+    cropsRequired:"पिके आवश्यक आहेत",
+    farmCreatedSuccessfully:"शेत यशस्वीरित्या तयार केले",
+    farmUpdatedSuccessfully:"शेत यशस्वीरित्या अद्यतनित केले",
+    failedToCreateFarm:"शेत तयार करण्यात अयशस्वी",
+    failedToUpdateFarm:"शेत अद्यतनित करण्यात अयशस्वी",
+    addFarmDetails: "शेत तपशील जोडा",
+    editFarmDetails: "शेत तपशील संपादित करा",
+    farmName: "शेताचे नाव",
+    enterFarmName:"शेताचे नाव टाका",
+    gatNumber: "GAT क्रमांक",
+    enterGatNumber: "GAT क्रमांक टाका",
+    area:"क्षेत्र",
+    enterArea: "क्षेत्र टाका",
+    addCrops: "पिके जोडा",
+    selectCrops: "पिके निवडा",
+    searchCrops:"पिके शोधा",
+    noCropsFound: "कोणतीही पिके सापडली नाहीत",
+    noFarms: "कोणतेही शेत सापडले नाही",
+    addNewFarm:"नवीन शेत जोडा",
+    crops:"पिके",
+    gatNumberLabel: "GAT क्रमांक",
+    loading: "लोड होत आहे..."
+  }
 }; 

@@ -132,19 +132,27 @@ const ProductListingsScreen = ({ route, navigation }: any) => {
   const renderProductCard = ({ item }: { item: any }) => {
     // Handle different item types
     if (item.type === 'combo') {
+      // Fallback image logic: Use comboFiles first, then first variant's variantFiles
+      const comboImage = item.comboFiles?.[0]?.url || 
+                        item.comboItems?.[0]?.variants?.[0]?.variantFiles?.[0]?.url;
+      
       return (
         <ProductCard
           title={item.comboName}
-          image={item.comboFiles?.[0]?.url}
+          image={comboImage}
           subtitle2={`${item.comboItems?.length || 0} Items`}
           price={`₹${item.comboPrice}`}
+          originalPrice={item.comboPercent > 0 ? `₹${item.totalPrice}` : undefined}
+          // showOffer={item.comboPercent > 0}
           category="Combo"
           comboId={item.id}
           itemType="combo"
           comboPercent={item.comboPercent}
           onPress={() => {
-            // TODO: Navigate to combo detail screen when created
-            console.log('Navigate to combo:', item.id);
+            (navigation as any).navigate('ProductDetail', { 
+              comboId: item.id,
+              itemType: 'combo'
+            });
           }}
           showWishlistButton={false}
         />

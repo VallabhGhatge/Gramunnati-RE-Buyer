@@ -11,4 +11,6 @@ export type RootStackParamList = {
   HelpAndSupport: undefined;
   RaiseComplaint: undefined;
   ComplaintDetails:{ complaint: any } | undefined;
+  FarmDetails: undefined;
+  AddFarmDetails: { farm?: { id: number; farmName: string; gatNumber: string; area: string; crops: Array<{ id: number; name: string; image_url: string }> } } | undefined;
 };

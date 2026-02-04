@@ -13,6 +13,9 @@ export default {
     ok: 'OK',
     selectLanguage: 'Please select a language',
     languageUpdated: 'Language updated successfully',
+    done:"done",
+    loading: "Loading...",
+
   },
   auth: {
     welcome: 'Welcome to',
@@ -279,6 +282,7 @@ export default {
     failedToAddToCart: 'Failed to add item to cart',
     addToCart: 'Add to Cart',
     buyNow: 'Buy Now',
+    comboItems: 'Combo Items'
   },
   home: {
     welcomeBack: 'Welcome back',
@@ -365,4 +369,31 @@ export default {
     orderConfirmed: 'Your order is confirmed!',
     arrivingBy: 'Arriving by',
   },
+  farmDetails:{
+    farmNameRequired:"Farm name is required",
+    gatNumberRequired:"GAT number is required",
+    areaRequired:"Area is required",
+    cropsRequired:"Crops are required",
+    farmCreatedSuccessfully:"Farm created successfully",
+    farmUpdatedSuccessfully:"Farm updated successfully",
+    failedToCreateFarm:"Failed to create farm",
+    failedToUpdateFarm:"Failed to update farm",
+    addFarmDetails: "Add farm details",
+    editFarmDetails: "Edit farm details",
+    farmName: "Farm name",
+    enterFarmName:"Enter farm name",
+    gatNumber: "GAT number",
+    enterGatNumber: "Enter GAT number",
+    area:"Area",
+    enterArea: "Enter area",
+    addCrops: "Add crops",
+    selectCrops: "Select crops",
+    searchCrops:"Search crops",
+    noCropsFound: "No crops found",
+    noFarms: "No farms found",
+    addNewFarm:"Add new farm",
+    crops:"Crops",
+    gatNumberLabel: "GAT number",
+    loading: "Loading..."
+  }
 }; 

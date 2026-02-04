@@ -7,7 +7,7 @@ import { addWishlistItem, removeWishlistItem } from '../../redux/slices/wishlist
 import Typography from '../ui/Typography';
 import theme from '../../theme';
 import HeartIcon from '../../assets/icons/HeartIcon';
-import Coconut from '../../assets/images/PLACE.jpg';
+import Coconut from '../../assets/images/NOTF.png';
 import Button from '../ui/Button';
 
 const { width } = Dimensions.get('window');

@@ -1,0 +1,143 @@
+{
+    "window": {
+        "startDate": "2026-01-17T12:56:12.130Z",
+        "endDate": "2026-01-17T13:56:12.130Z"
+    },
+    "device": {
+        "deviceId": "68adea91b5873b252a7ca797",
+        "tagId": "ARG06733-1"
+    },
+    "items": [
+        {
+            "impressionId": "696b950cbd0458fbce046eed",
+            "playedAt": "2026-01-17T13:56:09.982Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-2-1f3eja"
+        },
+        {
+            "impressionId": "696b94f28dfc047efacaf36f",
+            "playedAt": "2026-01-17T13:55:59.751Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-1-hwkvcg"
+        },
+        {
+            "impressionId": "696b950e91844039abf6119c",
+            "playedAt": "2026-01-17T13:55:49.053Z",
+            "assetId": "08f56c7d-632e-4ae3-9446-68c1999c2241-1-2bwbfi"
+        },
+        {
+            "impressionId": "696b94dc8dfc047efacaf182",
+            "playedAt": "2026-01-17T13:55:38.710Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-7-3f3tf5"
+        },
+        {
+            "impressionId": "696b94d2916db736fa5999ab",
+            "playedAt": "2026-01-17T13:55:28.226Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-6-229jo7"
+        },
+        {
+            "impressionId": "696b94c9bd0458fbce046934",
+            "playedAt": "2026-01-17T13:55:17.951Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-5-bggqtj"
+        },
+        {
+            "impressionId": "696b94bd916db736fa5997fe",
+            "playedAt": "2026-01-17T13:55:07.494Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-4-wjg6t6"
+        },
+        {
+            "impressionId": "696b94b4bd0458fbce046753",
+            "playedAt": "2026-01-17T13:54:57.127Z",
+            "assetId": "08f56c7d-632e-4ae3-9446-68c1999c2241-3-r79s1x"
+        },
+        {
+            "impressionId": "696b94a843547df1fbe5e380",
+            "playedAt": "2026-01-17T13:54:46.680Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-3-6kcw77"
+        },
+        {
+            "impressionId": "696b949e8dfc047efacaebf9",
+            "playedAt": "2026-01-17T13:54:36.433Z",
+            "assetId": "08f56c7d-632e-4ae3-9446-68c1999c2241-2-k772h2"
+        },
+        {
+            "impressionId": "696b949391844039abf6070a",
+            "playedAt": "2026-01-17T13:54:26.026Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-2-1f3eja"
+        },
+        {
+            "impressionId": "696b94891fb575c3109089b1",
+            "playedAt": "2026-01-17T13:54:15.750Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-1-hwkvcg"
+        },
+        {
+            "impressionId": "696b947e43547df1fbe5dfc9",
+            "playedAt": "2026-01-17T13:54:05.041Z",
+            "assetId": "08f56c7d-632e-4ae3-9446-68c1999c2241-1-2bwbfi"
+        },
+        {
+            "impressionId": "696b947443547df1fbe5ded0",
+            "playedAt": "2026-01-17T13:53:54.704Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-7-3f3tf5"
+        },
+        {
+            "impressionId": "696b9469916db736fa5990be",
+            "playedAt": "2026-01-17T13:53:44.249Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-6-229jo7"
+        },
+        {
+            "impressionId": "696b945f1fb575c3109085d4",
+            "playedAt": "2026-01-17T13:53:33.993Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-5-bggqtj"
+        },
+        {
+            "impressionId": "696b945591844039abf6019b",
+            "playedAt": "2026-01-17T13:53:23.376Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-4-wjg6t6"
+        },
+        {
+            "impressionId": "696b944a916db736fa598de9",
+            "playedAt": "2026-01-17T13:53:13.025Z",
+            "assetId": "08f56c7d-632e-4ae3-9446-68c1999c2241-3-r79s1x"
+        },
+        {
+            "impressionId": "696b9440916db736fa598d0a",
+            "playedAt": "2026-01-17T13:53:02.604Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-3-6kcw77"
+        },
+        {
+            "impressionId": "696b9436bd0458fbce045ca3",
+            "playedAt": "2026-01-17T13:52:52.322Z",
+            "assetId": "08f56c7d-632e-4ae3-9446-68c1999c2241-2-k772h2"
+        },
+        {
+            "impressionId": "696b942b916db736fa598b52",
+            "playedAt": "2026-01-17T13:52:41.935Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-2-1f3eja"
+        },
+        {
+            "impressionId": "696b942143547df1fbe5d7fe",
+            "playedAt": "2026-01-17T13:52:31.709Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-1-hwkvcg"
+        },
+        {
+            "impressionId": "696b94188dfc047efacadffe",
+            "playedAt": "2026-01-17T13:52:21.025Z",
+            "assetId": "08f56c7d-632e-4ae3-9446-68c1999c2241-1-2bwbfi"
+        },
+        {
+            "impressionId": "696b940c91844039abf5fb47",
+            "playedAt": "2026-01-17T13:52:10.702Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-7-3f3tf5"
+        },
+        {
+            "impressionId": "696b940143547df1fbe5d548",
+            "playedAt": "2026-01-17T13:52:00.247Z",
+            "assetId": "f0e7d62a-ac39-4613-bd28-e6e523da3211-6-229jo7"
+        }
+    ],
+    "pagination": {
+        "page": 1,
+        "pageSize": 25,
+        "totalItems": 347,
+        "totalPages": 14
+    }
+}

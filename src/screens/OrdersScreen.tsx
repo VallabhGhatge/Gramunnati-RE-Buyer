@@ -55,12 +55,12 @@ const OrdersScreen = ({ navigation }: any) => {
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
       case 'placed':
-        return theme.colors.gray[200];
-      case 'shipped':
-        return '#F59E0B';
+        return '#ffc258';
+      case 'dispatched':
+        return '#93e2c7';
       case 'delivered':
         return '#10B981';
-      case 'canceled':
+      case 'cancelled':
         return '#EF4444';
       default:
         return theme.colors.gray[500];
@@ -70,11 +70,11 @@ const OrdersScreen = ({ navigation }: any) => {
   const getStatusLabel = (status: string) => {
     switch (status.toLowerCase()) {
       case 'placed':
-        return t('orders.shipped');
-      case 'shipped':
-        return t('orders.shipped');
+        return t('PLACED');
+      case 'dispatched':
+        return t('DISPATCHED');
       case 'delivered':
-        return t('orders.delivered');
+        return t('DELIVERED');
       case 'canceled':
         return t('orders.cancelled');
       default:

@@ -35,6 +35,8 @@ import CropDetailsScreen from '../screens/CropDetailsScreen';
 import LanguageSettingsScreen from '../screens/LanguageSettingsScreen';
 import HelpAndSupportScreen from '../screens/HelpAndSupport';
 import RaiseComplaintScreen from '../screens/RaiseComplaintScreen';
+import FarmDetailsScreen from '../screens/FarmDetailsScreen';
+import AddFarmDetailsScreen from '../screens/AddFarmDetailsScreen';
 import { useGetOnboardingStatusQuery, useGetMeQuery } from '../redux/apis/auth.api';
 import { useGetWeatherByCoordinatesQuery } from '../redux/apis/weather.api';
 import { useSelector } from 'react-redux';
@@ -215,6 +217,8 @@ function ProfileStack() {
       <Stack.Screen name="HelpAndSupport" component={HelpAndSupportScreen} />
       <Stack.Screen name="RaiseComplaint" component={RaiseComplaintScreen} />
       <Stack.Screen name="ComplaintDetails" component={ComplaintDetailsScreen} />
+      <Stack.Screen name="FarmDetails" component={FarmDetailsScreen} />
+      <Stack.Screen name="AddFarmDetails" component={AddFarmDetailsScreen} />
     </Stack.Navigator>
   );
 }
@@ -303,19 +307,56 @@ function TabNavigator() {
 }
 
 function MainNavigator() {
-  const { isGuest, isOnboardingComplete, } = useAuth();
+  const { isGuest, isOnboardingComplete, setOnboardingComplete } = useAuth();
+  const [hasCheckedOnboarding, setHasCheckedOnboarding] = React.useState(false);
+  
   console.log("GUEST USER STATE:", { isGuest, isOnboardingComplete });
   
   // Fetch user data immediately when MainNavigator mounts (user is authenticated)
-  const { data: userData, isLoading: isLoadingUserData } = useGetMeQuery(undefined, {
+  // We fetch for both guest and non-guest to ensure data is always fresh
+  const { data: userData, isLoading: isLoadingUserData, isSuccess, refetch: refetchUserData } = useGetMeQuery(undefined, {
     skip: isGuest, // Skip if user is a guest
+    refetchOnMountOrArgChange: true, // Always refetch when component mounts or args change
   });
 
   console.log("USER DATA FETCH STATUS:", { 
     isLoadingUserData, 
     hasUserData: !!userData,
-    isGuest 
+    isGuest,
+    isSuccess,
+    basicDetails: userData?.r?.data?.basicDetails
   });
+
+  // Auto-set onboarding status based on user data
+  React.useEffect(() => {
+    if (!isGuest && isSuccess && userData?.r?.data && !hasCheckedOnboarding) {
+      const basicDetails = userData.r.data.basicDetails;
+      
+      // User is onboarded if they have firstName (indicating profile completion)
+      const isUserOnboarded = basicDetails?.firstName !== null && basicDetails?.firstName !== undefined;
+      
+      console.log("🔍 Checking onboarding status:", {
+        hasFirstName: !!basicDetails?.firstName,
+        firstName: basicDetails?.firstName,
+        isOnboarded: isUserOnboarded
+      });
+      
+      if (isUserOnboarded) {
+        console.log("✅ User is onboarded, setting onboarding complete");
+        setOnboardingComplete(true);
+      } else {
+        console.log("❌ User is not onboarded, profile setup required");
+        setOnboardingComplete(false);
+      }
+      
+      setHasCheckedOnboarding(true);
+    }
+  }, [isGuest, isSuccess, userData, hasCheckedOnboarding, setOnboardingComplete]);
+
+  // Show loading while checking user data for non-guest users
+  if (!isGuest && isLoadingUserData && !hasCheckedOnboarding) {
+    return null; // Or a loading screen
+  }
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>

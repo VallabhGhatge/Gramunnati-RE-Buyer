@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableWithoutFeedback, Keyboard, StyleSheet, ScrollView, Dimensions, TouchableOpacity, Image, FlatList, ImageSourcePropType } from 'react-native';
+import { View, Text, TouchableWithoutFeedback, Keyboard, StyleSheet, ScrollView, Dimensions, TouchableOpacity, Image, FlatList, ImageSourcePropType, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Logo1 from '../assets/icons/Logo1';
 import theme from '../theme';
@@ -14,39 +14,21 @@ import CropProtectionIcon from '../assets/icons/CropProtectionIcon';
 import AgriAssistantIcon from '../assets/icons/AgriAssistantIcon';
 import FertilizerCalculatorIcon from '../assets/icons/FertilizerCalculatorIcon';
 import { useNavigation } from '@react-navigation/native';
-import { useGetCropsQuery, useGetProductsQuery } from '../redux/apis/auth.api';
+import { useGetCropsQuery, useGetProductsQuery, useGetBannersQuery } from '../redux/apis/auth.api';
 import { useSelector } from 'react-redux';
 import { RootState } from '../redux/store';
 import Coconut from '../assets/images/Coconut.png';
 import ProductCard from '../components/common/ProductCard';
 import CommonHeader from '../components/common/CommonHeader';
 import { useGetMe } from '../hooks/useGetMe';
-const posterImageSource = require('../assets/images/Poster1.png');
-const poster2ImageSource = require('../assets/images/Poster2.png');
+import BannerSkeleton from '../components/ui/BannerSkeleton';
 const poster3 = require('../assets/images/poster3.png');
-const posterImageDimensions = Image.resolveAssetSource(posterImageSource);
 const posterHeight = 160;
-const posterWidth = (posterImageDimensions.width / posterImageDimensions.height) * posterHeight;
-
-// onPress={() => (navigation as any).navigate('ProductListings', { cropType: crop.name })}
-
-const posters = [
-  {
-    backgroundColor: '#FDEEDC',
-    image: posterImageSource,
-    width: posterWidth,
-  },
-  {
-    backgroundColor: '#FDEEDC',
-    image: poster2ImageSource,
-    width: posterWidth,
-  },
-  {
-    backgroundColor: '#FDEEDC',
-    image: posterImageSource,
-    width: posterWidth,
-  },
-];
+// Calculate poster width based on screen width minus padding
+const getPosterWidth = () => {
+  const { width: screenWidth } = Dimensions.get('window');
+  return screenWidth - 28; // screen width minus horizontal padding (14 * 2)
+};
 
 const HomeScreen = () => {
   const { t } = useTranslation();
@@ -54,7 +36,7 @@ const HomeScreen = () => {
   const [searchValue, setSearchValue] = React.useState('');
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [selectedCategory, setSelectedCategory] = React.useState('All');
-  const flatListRef = React.useRef<FlatList>(null);
+  const scrollViewRef = React.useRef<ScrollView>(null);
   const { data, isLoading } = useGetCropsQuery();
   const { userData } = useGetMe();
   const { data: productsData, isLoading: productsLoading } = useGetProductsQuery({
@@ -65,38 +47,82 @@ const HomeScreen = () => {
     priceMin: undefined,
     priceMax: undefined,
   });
+  const { data: bannersData, isLoading: bannersLoading, error: bannersError } = useGetBannersQuery({ page: 1, limit: 5 });
   const { items: wishlistItems } = useSelector((state: RootState) => state.wishlist);
   const firstName = userData?.basicDetails?.firstName?.trim();
 
-  const renderPoster = ({ item, index }: { item: any; index: number }) => (
-    <View style={[styles.posterCard, { width: posterWidth, backgroundColor: item.backgroundColor }]}>
-      <Image source={item.image} style={styles.posterImage} />
-    </View>
-  );
-
-  const onViewableItemsChanged = React.useCallback(({ viewableItems }: any) => {
-    if (viewableItems.length > 0) {
-      setActiveIndex(viewableItems[0].index);
+  // Calculate poster width
+  const posterWidth = React.useMemo(() => {
+    try {
+      const width = getPosterWidth();
+      return width > 0 ? width : 300; // fallback to 300 if calculation fails
+    } catch (error) {
+      console.error('Error calculating poster width:', error);
+      return 300; // fallback width
     }
   }, []);
 
-  const viewabilityConfig = {
-    itemVisiblePercentThreshold: 50,
+  // Transform banner data for rendering
+  const banners = React.useMemo(() => {
+    try {
+      if (!bannersData?.r?.data?.data) {
+        console.log('📊 No banner data available');
+        return [];
+      }
+      const transformed = bannersData.r.data.data
+        .filter(banner => banner && banner.isActive && !banner.isDeleted && banner.bannerFiles?.length > 0)
+        .map(banner => ({
+          id: banner.id,
+          image: { uri: banner.bannerFiles[0]?.url },
+        }))
+        .filter(banner => banner.image?.uri); // Filter out any banners without valid image URLs
+      console.log('📊 Transformed banners:', transformed.length, transformed);
+      return transformed;
+    } catch (error) {
+      console.error('Error transforming banner data:', error);
+      return [];
+    }
+  }, [bannersData]);
+
+  // Handle scroll to update active index
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const scrollPosition = event.nativeEvent.contentOffset.x;
+    const index = Math.round(scrollPosition / (posterWidth + 16));
+    if (index !== activeIndex && index >= 0 && index < banners.length) {
+      setActiveIndex(index);
+    }
   };
 
-  const renderPaginationDots = () => (
-    <View style={styles.paginationContainer}>
-      {posters.map((_, index) => (
-        <View
-          key={index}
-          style={[
-            styles.paginationDot,
-            { backgroundColor: index === activeIndex ? theme.colors.primary[500] : theme.colors.gray[300] }
-          ]}
-        />
-      ))}
-    </View>
-  );
+  // Handle scroll end to snap to nearest banner
+  const handleScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const scrollPosition = event.nativeEvent.contentOffset.x;
+    const index = Math.round(scrollPosition / (posterWidth + 16));
+    const targetIndex = Math.max(0, Math.min(index, banners.length - 1));
+    const targetOffset = targetIndex * (posterWidth + 16);
+    
+    scrollViewRef.current?.scrollTo({
+      x: targetOffset,
+      animated: true,
+    });
+    setActiveIndex(targetIndex);
+  };
+
+  const renderPaginationDots = () => {
+    if (banners.length === 0) return null;
+    return (
+      <View style={styles.paginationContainer}>
+        {banners.map((_, index) => (
+          <View
+            key={index}
+            style={[
+              styles.paginationDot,
+              { backgroundColor: index === activeIndex ? theme.colors.primary[500] : theme.colors.gray[300] }
+            ]}
+          />
+        ))}
+      </View>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -129,23 +155,56 @@ const HomeScreen = () => {
                 startIcon={<SearchIcon />}
               />
             </View>
-            <View >
-              <FlatList
-                style={{ paddingLeft: 14, }}
-                ref={flatListRef}
-                data={posters}
-                renderItem={renderPoster}
-                keyExtractor={(_, index) => index.toString()}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                pagingEnabled
-                snapToInterval={posterWidth + 16} // poster width + margin
-                decelerationRate="fast"
-                onViewableItemsChanged={onViewableItemsChanged}
-                viewabilityConfig={viewabilityConfig}
-                contentContainerStyle={styles.carouselContainer}
-              />
-              {renderPaginationDots()}
+            <View>
+              {bannersLoading ? (
+                <BannerSkeleton width={posterWidth} height={posterHeight} count={3} />
+              ) : bannersError ? (
+                // Silently fail - don't show banners if there's an error
+                null
+              ) : banners.length > 0 ? (
+                <>
+                  <ScrollView
+                    ref={scrollViewRef}
+                    horizontal
+                    pagingEnabled={false}
+                    showsHorizontalScrollIndicator={false}
+                    snapToInterval={posterWidth + 16}
+                    snapToAlignment="start"
+                    decelerationRate="fast"
+                    onScroll={handleScroll}
+                    onMomentumScrollEnd={handleScrollEnd}
+                    scrollEventThrottle={16}
+                    contentContainerStyle={[styles.carouselContainer, { paddingLeft: 14, paddingRight: 14 }]}
+                    style={styles.bannerScrollView}
+                  >
+                    {banners.map((banner, index) => (
+                      <View key={banner.id} style={[styles.posterCard, { width: posterWidth }]}>
+                        <Image 
+                          source={banner.image} 
+                          style={styles.posterImage} 
+                          resizeMode="cover"
+                          onError={(error) => {
+                            console.error('❌ Image load error for banner:', banner.id, error.nativeEvent.error);
+                          }}
+                          onLoad={() => {
+                            console.log('✅ Image loaded successfully for banner:', banner.id);
+                          }}
+                        />
+                      </View>
+                    ))}
+                  </ScrollView>
+                  {renderPaginationDots()}
+                </>
+              ) : (
+                // Debug: Show if no banners found
+                __DEV__ ? (
+                  <View style={{ padding: 4 }}>
+                    {/* <Typography variant="textSm" style={{ color: 'red' }}>
+                      No banners found. Data: {JSON.stringify(bannersData?.r?.data?.data?.length || 0)} banners
+                    </Typography> */}
+                  </View>
+                ) : null
+              )}
             </View>
 
             <View style={styles.cropToolsContainer}>
@@ -406,17 +465,22 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     marginRight: 16,
+    backgroundColor: theme.colors.gray[100], // Add background color to see the container
   },
   posterImage: {
     width: '100%',
     height: '100%',
     resizeMode: 'cover',
+    backgroundColor: 'transparent',
   },
   posterFullCard: {
     height: 160
   },
+  bannerScrollView: {
+    flexGrow: 0,
+  },
   carouselContainer: {
-    paddingLeft: 0,
+    paddingRight: 14,
   },
   paginationContainer: {
     flexDirection: 'row',

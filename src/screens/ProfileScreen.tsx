@@ -52,7 +52,7 @@ const ProfileScreen = () => {
   };
 
   const handleFarmDetails = () => {
-    console.log('Navigate to Farm Details');
+    NavigationService.navigate('FarmDetails');
   };
 
   const handleCropDetails = () => {

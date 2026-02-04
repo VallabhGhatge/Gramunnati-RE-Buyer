@@ -9,7 +9,8 @@ import {
   SafeAreaView,
   Alert,
   RefreshControl,
-  Dimensions
+  Dimensions,
+  Modal
 } from 'react-native';
 import { SafeAreaView as SafeAreaViewProvider } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +22,10 @@ import CartIcon from '../assets/icons/CartIcon';
 import {
   useGetCartQuery,
   useUpdateCartItemMutation,
-  useRemoveFromCartMutation
+  useRemoveFromCartMutation,
+  useSendOtpMutation,
+  useVerifyOtpMutation,
+  useUpdateProfileMutation
 } from '../redux/apis/auth.api';
 import {
   setCartItems,
@@ -42,6 +46,10 @@ import Animated, {
   runOnJS,
 } from 'react-native-reanimated';
 import { GestureHandlerRootView, PanGestureHandler, PanGestureHandlerGestureEvent } from 'react-native-gesture-handler';
+import { useAuth } from '../context/AuthContext';
+import Input from '../components/ui/Input';
+import Checkbox from '../components/ui/Checkbox';
+import { Country } from '../data/countries';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const MIN_SHEET_HEIGHT = 280;
@@ -50,12 +58,37 @@ const MAX_SHEET_HEIGHT = 420;
 const BagScreen = ({ navigation }: any) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
+  const { isGuest, login, setOnboardingComplete } = useAuth();
+  
   const [refreshing, setRefreshing] = useState(false);
   const [statusVisible, setStatusVisible] = useState(false);
   const [statusVariant, setStatusVariant] = useState<'success' | 'warning' | 'error'>('success');
   const [statusTitle, setStatusTitle] = useState('');
   const [statusDescription, setStatusDescription] = useState<string | undefined>(undefined);
   const [isExpanded, setIsExpanded] = useState(false);
+  
+  // Guest checkout modal states
+  const [showGuestModal, setShowGuestModal] = useState(false);
+  const [authStep, setAuthStep] = useState<'phone' | 'otp' | 'details'>('phone');
+  const [selectedCountry, setSelectedCountry] = useState<Country>({ name: 'India', dial_code: '+91', code: 'IN' });
+  const [phone, setPhone] = useState('');
+  const [phoneError, setPhoneError] = useState<string | undefined>(undefined);
+  const [agreed, setAgreed] = useState(true);
+  const [otp, setOtp] = useState('');
+  const [otpError, setOtpError] = useState<string | undefined>(undefined);
+  const [userDetails, setUserDetails] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    addressLine1: '',
+    state: '',
+    city: '',
+    postalCode: ''
+  });
+
+  const [sendOtp, { isLoading: isSendingOtp }] = useSendOtpMutation();
+  const [verifyOtp, { isLoading: isVerifyingOtp }] = useVerifyOtpMutation();
+  const [updateProfile, { isLoading: isUpdatingProfile }] = useUpdateProfileMutation();
 
   const translateY = useSharedValue(0);
   const sheetHeight = useSharedValue(MIN_SHEET_HEIGHT);
@@ -81,19 +114,47 @@ const BagScreen = ({ navigation }: any) => {
 
   useEffect(() => {
     if (cartData?.r?.data?.items) {
-      const transformedItems = cartData.r.data.items.map((item: any) => ({
-        id: item.cartItemId,
-        userId: 0,
-        variantId: item.variant?.id,
-        quantity: item.quantity,
-        createdAt: '',
-        updatedAt: '',
-        createdBy: null,
-        productName: item.product?.name,
-        variantName: item.variant?.name,
-        price: item.variant?.finalPrice,
-        imageUrl: item.variant?.files?.[0]?.url || item.product?.files?.[0]?.url || 'https://via.placeholder.com/100'
-      }));
+      const transformedItems = cartData.r.data.items.map((item: any) => {
+        // Check if it's a combo or regular product
+        if (item.itemType === 'combo' && item.combo) {
+          return {
+            id: item.cartItemId,
+            userId: 0,
+            comboId: item.combo.id,
+            quantity: item.quantity,
+            createdAt: '',
+            updatedAt: '',
+            createdBy: null,
+            itemType: 'combo' as const,
+            productName: item.combo.name,
+            variantName: `${item.combo.items?.length || 0} Items`,
+            price: item.combo.finalPrice,
+            originalPrice: item.combo.originalPrice,
+            savedAmount: item.savedAmount,
+            discountPercentage: item.combo.discountPercentage,
+            imageUrl: item.combo.files?.[0]?.url || 
+                     item.combo.items?.[0]?.product?.files?.[0]?.url || 
+                     'https://via.placeholder.com/100',
+            comboItems: item.combo.items
+          };
+        } else {
+          // Regular product item
+          return {
+            id: item.cartItemId,
+            userId: 0,
+            variantId: item.variant?.id,
+            quantity: item.quantity,
+            createdAt: '',
+            updatedAt: '',
+            createdBy: null,
+            itemType: 'product' as const,
+            productName: item.product?.name,
+            variantName: item.variant?.name,
+            price: item.variant?.finalPrice,
+            imageUrl: item.variant?.files?.[0]?.url || item.product?.files?.[0]?.url || 'https://via.placeholder.com/100'
+          };
+        }
+      });
       dispatch(setCartItems(transformedItems));
 
       // Set cart summary from API
@@ -214,20 +275,41 @@ const BagScreen = ({ navigation }: any) => {
     <View key={item.id} style={styles.cartItem}>
       <Image source={{ uri: item.imageUrl }} style={styles.productImage} />
       <View style={styles.itemDetails}>
-        <Typography variant="textMd" style={styles.productName}>
-          {item.productName}
-        </Typography>
+        <View style={styles.itemHeader}>
+          <Typography variant="textMd" style={styles.productName}>
+            {item.productName}
+          </Typography>
+          {item.itemType === 'combo' && (
+            <View style={styles.comboBadge}>
+              <Typography variant="textXs" style={styles.comboBadgeText}>
+                COMBO
+              </Typography>
+            </View>
+          )}
+        </View>
         <Typography variant="textSm" style={styles.variantName}>
           {item.variantName}
         </Typography>
-        <Typography variant="textMd" style={styles.price}>
-          ₹{item.price}
-        </Typography>
+        {item.itemType === 'combo' && item.savedAmount > 0 && (
+          <Typography variant="textXs" style={styles.savedText}>
+            You save ₹{item.savedAmount} ({item.discountPercentage}% off)
+          </Typography>
+        )}
+        <View style={styles.priceRow}>
+          <Typography variant="textMd" style={styles.price}>
+            ₹{item.price}
+          </Typography>
+          {item.itemType === 'combo' && item.originalPrice && item.originalPrice !== item.price && (
+            <Typography variant="textSm" style={styles.originalPriceText}>
+              ₹{item.originalPrice}
+            </Typography>
+          )}
+        </View>
       </View>
       <View style={{ gap: 12 }}>
         <TouchableOpacity
           style={styles.removeButton}
-          onPress={() => handleRemoveItem(item.variantId, item.id)}
+          onPress={() => handleRemoveItem(item.itemType === 'combo' ? item.comboId : item.variantId, item.id)}
           disabled={isRemoving}
         >
           <Trash2Icon color={'red'} size={18} />
@@ -235,7 +317,7 @@ const BagScreen = ({ navigation }: any) => {
         <View style={styles.quantityControls}>
           <TouchableOpacity
             style={styles.quantityButton}
-            onPress={() => handleQuantityChange(item.variantId, item.quantity - 1)}
+            onPress={() => handleQuantityChange(item.itemType === 'combo' ? item.comboId : item.variantId, item.quantity - 1)}
             disabled={isUpdating}
           >
             <Typography variant="textLg" style={styles.quantityButtonText}>-</Typography>
@@ -247,7 +329,7 @@ const BagScreen = ({ navigation }: any) => {
           </View>
           <TouchableOpacity
             style={styles.quantityButton}
-            onPress={() => handleQuantityChange(item.variantId, item.quantity + 1)}
+            onPress={() => handleQuantityChange(item.itemType === 'combo' ? item.comboId : item.variantId, item.quantity + 1)}
             disabled={isUpdating}
           >
             <Typography variant="textLg" style={styles.quantityButtonText}>+</Typography>
@@ -275,6 +357,361 @@ const BagScreen = ({ navigation }: any) => {
       >
       </Button>
     </View>
+  );
+
+  // Guest authentication handlers
+  const handlePhoneChange = (text: string) => {
+    const cleaned = text.replace(/[^0-9]/g, '');
+    if (cleaned.length > 10) {
+      setPhoneError(t('auth.phoneNumberMustBe10Digits'));
+    } else {
+      setPhoneError(undefined);
+    }
+    setPhone(cleaned);
+  };
+
+  const handleSendOtp = async () => {
+    try {
+      const formattedPhone = `${selectedCountry.dial_code}${phone}`;
+      const response = await sendOtp(formattedPhone).unwrap();
+      
+      if (response.s.s) {
+        setAuthStep('otp');
+      }
+    } catch (error) {
+      console.error('Error sending OTP:', error);
+      Alert.alert('Error', 'Failed to send OTP. Please try again.');
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    try {
+      const formattedPhone = `${selectedCountry.dial_code}${phone}`;
+      console.log('🔵 Guest Checkout - Verifying OTP for:', formattedPhone);
+      
+      const response = await verifyOtp({
+        phone: formattedPhone,
+        otp
+      }).unwrap();
+      
+      console.log('✅ Guest Checkout - OTP Verify Response:', response);
+      
+      if (response.s.s) {
+        // Check if user needs to complete profile
+        if (response.r.data.message === 'OTP verified successfully' || !response.r.data.access_token) {
+          console.log('📝 Guest Checkout - New user, needs to complete profile');
+          setAuthStep('details');
+        } else {
+          // User already exists, convert guest to registered buyer
+          console.log('✅ Guest Checkout - Existing user, converting guest to buyer');
+          console.log('🔑 New Access Token:', response.r.data.access_token);
+          
+          await login({
+            accessToken: response.r.data.access_token,
+            refreshToken: '' // verifyOtp response doesn't include refresh_token
+          }, false); // false = not a guest anymore
+          
+          // Onboarding status will be automatically determined by MainNavigator based on getMe response
+          // No need to set it manually here since we don't know if user has completed profile
+          
+          setShowGuestModal(false);
+          
+          // Show success message
+          Alert.alert('Success', 'Welcome back! You can now proceed with your order.', [
+            {
+              text: 'OK',
+              onPress: () => navigation.navigate('AddressSelectionScreen', {
+                cartSummary: {
+                  subTotal,
+                  finalSubTotal,
+                  totalSaved,
+                  vatPercent,
+                  vatAmount,
+                  shippingFee,
+                  platformFee,
+                  handlingFee,
+                  total,
+                  finalTotal,
+                  totalItems
+                }
+              })
+            }
+          ]);
+        }
+      }
+    } catch (error: any) {
+      console.error('❌ Guest Checkout - Error verifying OTP:', error);
+      setOtpError(error?.data?.s?.m || 'Invalid OTP. Please try again.');
+    }
+  };
+
+  const handleCompleteProfile = async () => {
+    try {
+      console.log('📝 Guest Checkout - Completing profile for new user');
+      
+      const response = await updateProfile({
+        first_name: userDetails.firstName,
+        last_name: userDetails.lastName,
+        email: userDetails.email,
+        address_line_1: userDetails.addressLine1,
+        state: userDetails.state,
+        city: userDetails.city,
+        postal_code: userDetails.postalCode,
+        selected_language: 'en'
+      }).unwrap();
+      
+      console.log('✅ Guest Checkout - Profile Update Response:', response);
+      
+      if (response.s.s) {
+        // Get the refresh_token from the user object
+        const newRefreshToken = response.r.data.user.refresh_token;
+        
+        console.log('🔑 Guest Checkout - Converting to registered buyer with new token');
+        
+        // Update auth context: convert guest to registered buyer
+        // Use refresh_token as both access and refresh for now
+        await login({
+          accessToken: newRefreshToken,
+          refreshToken: newRefreshToken
+        }, false); // false = not a guest anymore, now a registered buyer
+        
+        // Mark user as onboarded since they just completed profile
+        await setOnboardingComplete(true);
+        
+        setShowGuestModal(false);
+        
+        // Refetch cart to ensure it's linked to the new user account
+        await refetch();
+        
+        // Show success message
+        Alert.alert('Success', 'Registration completed successfully! Your cart has been saved.', [
+          {
+            text: 'Continue to Checkout',
+            onPress: () => navigation.navigate('AddressSelectionScreen', {
+              cartSummary: {
+                subTotal,
+                finalSubTotal,
+                totalSaved,
+                vatPercent,
+                vatAmount,
+                shippingFee,
+                platformFee,
+                handlingFee,
+                total,
+                finalTotal,
+                totalItems
+              }
+            })
+          }
+        ]);
+      }
+    } catch (error: any) {
+      console.error('❌ Guest Checkout - Error completing profile:', error);
+      Alert.alert('Error', error?.data?.s?.m || 'Failed to complete registration. Please try again.');
+    }
+  };
+
+  const handleProceedToCheckout = () => {
+    if (isGuest) {
+      // Show guest checkout modal
+      setShowGuestModal(true);
+      setAuthStep('phone');
+    } else {
+      // Proceed to checkout normally
+      navigation.navigate('AddressSelectionScreen', {
+        cartSummary: {
+          subTotal,
+          finalSubTotal,
+          totalSaved,
+          vatPercent,
+          vatAmount,
+          shippingFee,
+          platformFee,
+          handlingFee,
+          total,
+          finalTotal,
+          totalItems
+        }
+      });
+    }
+  };
+
+  const renderGuestAuthModal = () => (
+    <Modal
+      visible={showGuestModal}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={() => setShowGuestModal(false)}
+    >
+      <SafeAreaView style={styles.modalContainer}>
+        <View style={styles.modalHeader}>
+          <TouchableOpacity onPress={() => setShowGuestModal(false)}>
+            <BackIcon />
+          </TouchableOpacity>
+          <Typography variant="displayXs" style={styles.modalTitle}>
+            {authStep === 'phone' && 'Sign Up to Continue'}
+            {authStep === 'otp' && 'Verify OTP'}
+            {authStep === 'details' && 'Complete Profile'}
+          </Typography>
+          <View style={{ width: 24 }} />
+        </View>
+
+        <ScrollView style={styles.modalContent} showsVerticalScrollIndicator={false}>
+          {authStep === 'phone' && (
+            <>
+              <Typography variant="textMd" style={styles.modalSubtitle}>
+                Please sign up to proceed with your order
+              </Typography>
+              
+              <Typography variant="textSm" style={styles.inputLabel}>
+                {t('auth.phoneNumber')}
+              </Typography>
+              <Input
+                type='phonenumber'
+                value={phone}
+                onChangeText={handlePhoneChange}
+                onCountryChange={setSelectedCountry}
+                placeholder={t('auth.enterNumber')}
+                error={phoneError}
+              />
+
+              <View style={styles.checkboxRow}>
+                <Checkbox
+                  checked={agreed}
+                  onChange={setAgreed}
+                  style={{ marginRight: 6 }}
+                />
+                <Typography variant="textXs" style={styles.agreeText}>
+                  {t('auth.byLoggingIn')} <Text style={styles.link}>{t('common.termsAndConditions')}</Text> {t('common.or')} <Text style={styles.link}>{t('common.privacyPolicy')}</Text>
+                </Typography>
+              </View>
+
+              <Button
+                title={t('auth.getOtp')}
+                onPress={handleSendOtp}
+                disabled={phone.length !== 10 || !agreed || isSendingOtp}
+                loading={isSendingOtp}
+              />
+            </>
+          )}
+
+          {authStep === 'otp' && (
+            <>
+              <Typography variant="textMd" style={styles.modalSubtitle}>
+                Enter the OTP sent to {selectedCountry.dial_code}{phone}
+              </Typography>
+              
+              <Typography variant="textSm" style={styles.inputLabel}>
+                OTP
+              </Typography>
+              <Input
+                value={otp}
+                onChangeText={(text) => {
+                  const cleaned = text.replace(/[^0-9]/g, '').slice(0, 6);
+                  setOtp(cleaned);
+                  setOtpError(undefined);
+                }}
+                placeholder="Enter 6-digit OTP"
+                keyboardType="numeric"
+                error={otpError}
+              />
+
+              <Button
+                title="Verify OTP"
+                onPress={handleVerifyOtp}
+                disabled={otp.length !== 6 || isVerifyingOtp}
+                loading={isVerifyingOtp}
+              />
+
+              <TouchableOpacity onPress={handleSendOtp} style={{ marginTop: 16, alignItems: 'center' }}>
+                <Typography variant="textSm" style={{ color: theme.colors.primary[600] }}>
+                  Resend OTP
+                </Typography>
+              </TouchableOpacity>
+            </>
+          )}
+
+          {authStep === 'details' && (
+            <>
+              <Typography variant="textMd" style={styles.modalSubtitle}>
+                Complete your profile to continue
+              </Typography>
+              
+              <Typography variant="textSm" style={styles.inputLabel}>First Name *</Typography>
+              <Input
+                value={userDetails.firstName}
+                onChangeText={(text) => setUserDetails(prev => ({ ...prev, firstName: text }))}
+                placeholder="Enter first name"
+              />
+
+              <Typography variant="textSm" style={styles.inputLabel}>Last Name *</Typography>
+              <Input
+                value={userDetails.lastName}
+                onChangeText={(text) => setUserDetails(prev => ({ ...prev, lastName: text }))}
+                placeholder="Enter last name"
+              />
+
+              <Typography variant="textSm" style={styles.inputLabel}>Email *</Typography>
+              <Input
+                value={userDetails.email}
+                onChangeText={(text) => setUserDetails(prev => ({ ...prev, email: text }))}
+                placeholder="Enter email"
+                keyboardType="email-address"
+              />
+
+              <Typography variant="textSm" style={styles.inputLabel}>Address *</Typography>
+              <Input
+                value={userDetails.addressLine1}
+                onChangeText={(text) => setUserDetails(prev => ({ ...prev, addressLine1: text }))}
+                placeholder="Enter address"
+              />
+
+              <Typography variant="textSm" style={styles.inputLabel}>State *</Typography>
+              <Input
+                value={userDetails.state}
+                onChangeText={(text) => setUserDetails(prev => ({ ...prev, state: text }))}
+                placeholder="Enter state"
+              />
+
+              <Typography variant="textSm" style={styles.inputLabel}>City *</Typography>
+              <Input
+                value={userDetails.city}
+                onChangeText={(text) => setUserDetails(prev => ({ ...prev, city: text }))}
+                placeholder="Enter city"
+              />
+
+              <Typography variant="textSm" style={styles.inputLabel}>Postal Code *</Typography>
+              <Input
+                value={userDetails.postalCode}
+                onChangeText={(text) => {
+                  const cleaned = text.replace(/[^0-9]/g, '').slice(0, 6);
+                  setUserDetails(prev => ({ ...prev, postalCode: cleaned }));
+                }}
+                placeholder="Enter postal code"
+                keyboardType="numeric"
+              />
+
+              <Button
+                title="Complete Registration"
+                onPress={handleCompleteProfile}
+                disabled={
+                  !userDetails.firstName ||
+                  !userDetails.lastName ||
+                  !userDetails.email ||
+                  !userDetails.addressLine1 ||
+                  !userDetails.state ||
+                  !userDetails.city ||
+                  !userDetails.postalCode ||
+                  isUpdatingProfile
+                }
+                loading={isUpdatingProfile}
+                style={{ marginTop: 8 }}
+              />
+            </>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>
   );
 
   if (isLoading) {
@@ -398,21 +835,7 @@ const BagScreen = ({ navigation }: any) => {
 
                 <TouchableOpacity
                   style={styles.checkoutButton}
-                  onPress={() => navigation.navigate('AddressSelectionScreen', {
-                    cartSummary: {
-                      subTotal,
-                      finalSubTotal,
-                      totalSaved,
-                      vatPercent,
-                      vatAmount,
-                      shippingFee,
-                      platformFee,
-                      handlingFee,
-                      total,
-                      finalTotal,
-                      totalItems
-                    }
-                  })}
+                  onPress={handleProceedToCheckout}
                 >
                   <Typography variant="textMd" style={styles.checkoutButtonText}>
                     {t('bag.proceedToCheckout')}
@@ -431,6 +854,7 @@ const BagScreen = ({ navigation }: any) => {
           onPrimary={() => setStatusVisible(false)}
           onClose={() => setStatusVisible(false)}
         />
+        {renderGuestAuthModal()}
       </SafeAreaViewProvider>
     </GestureHandlerRootView>
   );
@@ -493,19 +917,50 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 12,
   },
+  itemHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
   productName: {
     fontWeight: '600',
     color: theme.colors.gray[900],
-    marginBottom: 4,
+  },
+  comboBadge: {
+    backgroundColor: theme.colors.primary[100],
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  comboBadgeText: {
+    color: theme.colors.primary[700],
+    fontWeight: '600',
+    fontSize: 10,
   },
   variantName: {
     color: theme.colors.gray[500],
-    marginBottom: 8,
+    marginBottom: 4,
     fontWeight: 400
+  },
+  savedText: {
+    color: theme.colors.success[600],
+    fontWeight: '500',
+    marginBottom: 4,
+  },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   price: {
     fontWeight: '600',
     color: theme.colors.primary[600],
+  },
+  originalPriceText: {
+    textDecorationLine: 'line-through',
+    color: theme.colors.gray[400],
+    fontWeight: '400',
   },
   quantityControls: {
     flexDirection: 'row',
@@ -644,5 +1099,52 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  modalContainer: {
+    flex: 1,
+    backgroundColor: theme.colors.gray[50],
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.gray[200],
+  },
+  modalTitle: {
+    fontWeight: '700',
+    color: theme.colors.gray[900],
+  },
+  modalContent: {
+    flex: 1,
+    padding: 20,
+  },
+  modalSubtitle: {
+    color: theme.colors.gray[600],
+    marginBottom: 24,
+  },
+  inputLabel: {
+    color: theme.colors.gray[700],
+    fontWeight: '500',
+    marginBottom: 8,
+    marginTop: 16,
+  },
+  checkboxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 16,
+  },
+  agreeText: {
+    color: theme.colors.gray[500],
+    flex: 1,
+    flexWrap: 'wrap',
+    fontWeight: 500,
+  },
+  link: {
+    color: theme.colors.primary[600],
+    textDecorationLine: 'underline',
+    fontWeight: '500',
   },
 }); 

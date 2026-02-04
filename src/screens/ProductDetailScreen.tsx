@@ -17,7 +17,7 @@ import theme from '../theme';
 import BackIcon from '../assets/icons/BackIcon';
 import HeartIcon from '../assets/icons/HeartIcon';
 import BagIcon from '../assets/icons/BagIcon';
-import { useGetProductDetailQuery, useAddToCartMutation, useAddToWishlistMutation, useRemoveFromWishlistMutation } from '../redux/apis/auth.api';
+import { useGetProductDetailQuery, useGetComboDetailQuery, useAddToCartMutation, useAddToWishlistMutation, useRemoveFromWishlistMutation } from '../redux/apis/auth.api';
 import { useDispatch, useSelector } from 'react-redux';
 import { addCartItem } from '../redux/slices/cart.slice';
 import { addWishlistItem, removeWishlistItem } from '../redux/slices/wishlist.slice';
@@ -29,7 +29,9 @@ const { width } = Dimensions.get('window');
 
 const ProductDetailScreen = ({ route, navigation }: any) => {
   const { t } = useTranslation();
-  const { productId, variantId } = route.params;
+  const { productId, variantId, comboId, itemType } = route.params;
+  const isCombo = itemType === 'combo' || !!comboId;
+  
   const [selectedVariantId, setSelectedVariantId] = useState(variantId);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
@@ -40,10 +42,19 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
   const [statusTitle, setStatusTitle] = useState('');
   const [statusDescription, setStatusDescription] = useState<string | undefined>(undefined);
 
-  const { data: productData, isLoading, refetch } = useGetProductDetailQuery({
-    productId,
-    variantId: selectedVariantId,
-  });
+  // Fetch product or combo data based on type
+  const { data: productData, isLoading: isProductLoading, refetch: refetchProduct } = useGetProductDetailQuery(
+    { productId, variantId: selectedVariantId },
+    { skip: isCombo } // Skip if it's a combo
+  );
+
+  const { data: comboData, isLoading: isComboLoading, refetch: refetchCombo } = useGetComboDetailQuery(
+    { comboId: comboId! },
+    { skip: !isCombo } // Skip if it's not a combo
+  );
+
+  const isLoading = isCombo ? isComboLoading : isProductLoading;
+  const refetch = isCombo ? refetchCombo : refetchProduct;
 
   const [addToCart, { isLoading: isAddingToCart }] = useAddToCartMutation();
   const [addToWishlist] = useAddToWishlistMutation();
@@ -53,18 +64,29 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
   const cartItems = useSelector((state: RootState) => state.cart.items);
   const { items: wishlistItems } = useSelector((state: RootState) => state.wishlist);
 
-  const product = productData?.r?.data;
+  // Extract data based on type (product or combo)
+  const product = !isCombo ? productData?.r?.data : null;
+  const combo = isCombo ? comboData?.r?.data : null;
+  
   const productDetails = product?.product as { description?: string; variants?: any[] } | undefined;
-  const images = product?.variantFiles || [];
+  const images: any[] = isCombo 
+    ? (combo?.comboFiles || []).concat(combo?.comboItems?.flatMap((item: any) => item.product.variants?.[0]?.variantFiles || []) || [])
+    : product?.variantFiles || [];
   const otherVariants = productDetails?.variants || [];
   
-  const isInWishlist = wishlistItems.some(item => item.variantId === selectedVariantId);
+  const isInWishlist = !isCombo && wishlistItems.some(item => item.variantId === selectedVariantId);
   
-  // Check if current variant has an offer
+  // Check if current variant has an offer (for regular products)
   const currentVariant = otherVariants.find((v: any) => v.id === selectedVariantId);
-  const hasOffer = currentVariant?.offerPercentage > 0;
-  const offerPrice = hasOffer ? currentVariant.finalPrice: null;
-  const originalPrice = hasOffer ? currentVariant.price : null;
+  const hasOffer = isCombo 
+    ? (combo?.comboPercent || 0) > 0
+    : (currentVariant?.offerPercentage || 0) > 0;
+  const offerPrice = isCombo 
+    ? (hasOffer ? combo?.comboPrice : null)
+    : (hasOffer ? currentVariant?.finalPrice : null);
+  const originalPrice = isCombo 
+    ? (hasOffer ? combo?.totalPrice : null)
+    : (hasOffer ? currentVariant?.price : null);
 
   const handleVariantChange = (newVariantId: number) => {
     setSelectedVariantId(newVariantId);
@@ -135,17 +157,18 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
 
   const handleAddToCart = async () => {
     try {
-      const result = await addToCart([{
-        variantId: selectedVariantId,
-        quantity: quantity
-      }]).unwrap();
+      const cartPayload = isCombo 
+        ? [{ comboId: comboId, quantity: quantity }]
+        : [{ variantId: selectedVariantId, quantity: quantity }];
+
+      const result = await addToCart(cartPayload).unwrap();
 
       if (result.s.s) {
         // Add to local cart state
         const cartItem = {
           ...result.r.data[0],
-          productName: product?.product?.productName,
-          variantName: product?.variantName,
+          productName: isCombo ? combo?.comboName : product?.product?.productName,
+          variantName: isCombo ? `${combo?.comboItems?.length || 0} Items` : product?.variantName,
           imageUrl: images[0]?.url
         };
         dispatch(addCartItem(cartItem));
@@ -268,6 +291,9 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
   );
 
   const rawDescription = useMemo(() => {
+    if (isCombo) {
+      return combo?.description || '';
+    }
     if (product?.description && typeof product.description === 'string') {
       return product.description;
     }
@@ -275,7 +301,7 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
       return productDetails.description;
     }
     return '';
-  }, [product?.description, productDetails?.description]);
+  }, [isCombo, combo?.description, product?.description, productDetails?.description]);
 
   const descriptionPoints = useMemo(() => {
     if (!rawDescription) {
@@ -301,6 +327,47 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
 
     return segments;
   }, [rawDescription]);
+
+  const renderComboItems = () => {
+    if (!isCombo || !combo?.comboItems) {
+      return null;
+    }
+
+    return (
+      <View style={styles.comboItemsSection}>
+        <Typography variant="textMd" style={styles.sectionTitle}>
+          {t('productDetail.comboItems') || 'Combo Items'} ({combo.comboItems.length})
+        </Typography>
+        <View style={styles.comboItemsContainer}>
+          {combo.comboItems.map((item: any, index: number) => {
+            const variant = item.product.variants?.[0];
+            return (
+              <View key={`${item.id}-${index}`} style={styles.comboItem}>
+                <Image
+                  source={{ uri: item.fileUrl }}
+                  style={styles.comboItemImage}
+                  resizeMode="cover"
+                />
+                <View style={styles.comboItemDetails}>
+                  <Typography variant="textSm" style={styles.comboItemName}>
+                    {item.product.productName}
+                  </Typography>
+                  {variant && (
+                    <Typography variant="textXs" style={styles.comboItemVariant}>
+                      {variant.variantName}
+                    </Typography>
+                  )}
+                  <Typography variant="textXs" style={styles.comboItemPrice}>
+                    ₹{variant?.price || 0}
+                  </Typography>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+    );
+  };
 
   const renderDescription = () => {
     if (!rawDescription) {
@@ -344,11 +411,11 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
     );
   }
 
-  if (!product) {
+  if (!product && !combo) {
     return (
       <SafeAreaViewProvider style={styles.container} edges={['top']}>
         <View style={styles.errorContainer}>
-          <Typography variant="textLg">Product not found</Typography>
+          <Typography variant="textLg">{isCombo ? 'Combo not found' : 'Product not found'}</Typography>
         </View>
       </SafeAreaViewProvider>
     );
@@ -357,9 +424,9 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
   return (
     <SafeAreaViewProvider style={styles.container} edges={['top']}>
       <CommonHeader 
-        title={product?.product?.productName}
+        title={isCombo ? combo?.comboName : product?.product?.productName}
         showBackButton={true}
-        onWishlistPress={handleWishlistToggle}
+        onWishlistPress={isCombo ? undefined : handleWishlistToggle}
         onCartPress={() => navigation.navigate('Bag')}
         isInWishlist={isInWishlist}
       />
@@ -408,7 +475,7 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
         {/* Product Details */}
         <View style={styles.productDetails}>
           <Typography variant="textXl" style={styles.productName}>
-            {product.product?.productName}
+            {isCombo ? combo?.comboName : product?.product?.productName}
           </Typography>
           
           {/* <Typography variant="textSm" style={styles.productSubtitle}>
@@ -427,7 +494,7 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
             </Typography>
             <View style={styles.priceRow}>
               <Typography variant="textXl" style={styles.price}>
-                ₹{offerPrice || product.price}
+                ₹{offerPrice || (isCombo ? combo?.comboPrice : product?.price)}
               </Typography>
               {originalPrice && (
                 <Typography variant="textLg" style={styles.originalPrice}>
@@ -438,7 +505,7 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
             {hasOffer && (
               <View style={styles.offerBadge}>
                 <Typography variant="textXs" style={styles.offerBadgeText}>
-                  SPECIAL OFFER
+                  {isCombo ? `${combo?.comboPercent}% OFF` : 'SPECIAL OFFER'}
                 </Typography>
               </View>
             )}
@@ -446,8 +513,11 @@ const ProductDetailScreen = ({ route, navigation }: any) => {
           </View>
         </View>
 
-        {/* Variant Selection */}
-        {renderVariantButtons()}
+        {/* Combo Items - show for combos */}
+        {isCombo && renderComboItems()}
+
+        {/* Variant Selection - show for regular products only */}
+        {!isCombo && renderVariantButtons()}
 
         {/* Quantity Selection */}
         {renderQuantitySelector()}
@@ -837,5 +907,47 @@ const styles = StyleSheet.create({
   },
   disabledButton: {
     opacity: 0.6,
+  },
+  comboItemsSection: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: 'white',
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.gray[100],
+  },
+  comboItemsContainer: {
+    gap: 12,
+  },
+  comboItem: {
+    flexDirection: 'row',
+    backgroundColor: theme.colors.gray[50],
+    borderRadius: 8,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.gray[200],
+  },
+  comboItemImage: {
+    width: 60,
+    height: 60,
+    borderRadius: 6,
+    backgroundColor: theme.colors.gray[200],
+  },
+  comboItemDetails: {
+    flex: 1,
+    marginLeft: 12,
+    justifyContent: 'center',
+  },
+  comboItemName: {
+    fontWeight: '600',
+    color: theme.colors.gray[900],
+    marginBottom: 2,
+  },
+  comboItemVariant: {
+    color: theme.colors.gray[600],
+    marginBottom: 4,
+  },
+  comboItemPrice: {
+    color: theme.colors.primary[600],
+    fontWeight: '600',
   },
 });

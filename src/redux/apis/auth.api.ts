@@ -231,6 +231,94 @@ interface ProductDetailResponse extends BaseResponse {
   };
 }
 
+// Combo related interfaces
+interface ComboFile {
+  id: number;
+  comboId: number;
+  url: string;
+  uploadedAt: string;
+}
+
+interface ComboItem {
+  id: number;
+  comboId: number;
+  productId: number;
+  variantId: number | null;
+  product: {
+    id: number;
+    productName: string;
+    category: string;
+    status: string;
+    isActive: boolean;
+    sellerId: number;
+    createdAt: string;
+    updatedAt: string;
+    uploadedAt: string;
+    uploadedBy: string;
+    productCode: string;
+    deactivationInfo: any;
+    rejectionInfo: any;
+    productMasterId: number;
+    isDeleted: boolean;
+    multilingualDetails: any[];
+    productFiles: any[];
+    variants: Array<{
+      id: number;
+      variantName: string;
+      description: string;
+      stock: number;
+      tags: string[];
+      productId: number;
+      createdAt: string;
+      updatedAt: string;
+      isActive: boolean;
+      status: string;
+      price: number;
+      isDeleted: boolean;
+      variantFiles: Array<{
+        id: number;
+        url: string;
+        variantId: number;
+        uploadedAt: string;
+      }>;
+    }>;
+  };
+  variant: any;
+  fileUrl: string;
+}
+
+interface ComboValidity {
+  id: number;
+  comboId: number;
+  startDate: string;
+  endDate: string;
+  isEnabled: boolean;
+}
+
+interface ComboDetail {
+  id: number;
+  comboName: string;
+  description: string;
+  sellerId: number;
+  totalPrice: number;
+  comboPrice: number;
+  comboPercent: number;
+  offerPrice: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  isDeleted: boolean;
+  comboFiles: ComboFile[];
+  comboItems: ComboItem[];
+  comboValidity: ComboValidity[];
+}
+
+interface ComboDetailResponse extends BaseResponse {
+  r: {
+    data: ComboDetail;
+  };
+}
+
 interface SaveCropsRequest {
   md: {
     trackingId: string;
@@ -245,6 +333,80 @@ interface SaveCropsResponse extends BaseResponse {
     data: {
       message: string;
     };
+  };
+}
+
+interface FarmCrop {
+  id: number;
+  name: string;
+  image_url: string;
+}
+
+interface Farm {
+  id: number;
+  farmName: string;
+  gatNumber: string;
+  area: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  crops: FarmCrop[];
+}
+
+interface FarmListResponse extends BaseResponse {
+  r: {
+    data: {
+      data: Farm[];
+      pagination: {
+        total: number;
+        page: number;
+        limit: number;
+        totalPages: number;
+      };
+    };
+  };
+}
+
+interface CreateFarmRequest {
+  md: {
+    trackingId: string;
+  };
+  r: {
+    farmName: string;
+    gatNumber: string;
+    area: string;
+    cropIds: number[];
+  };
+}
+
+interface FarmCropDetail {
+  id: number;
+  farmId: number;
+  cropId: number;
+  addedAt: string;
+  crop: FarmCrop;
+}
+
+interface CreateFarmResponse extends BaseResponse {
+  r: {
+    data: {
+      id: number;
+      userId: number;
+      farmName: string;
+      gatNumber: string;
+      area: string;
+      isActive: boolean;
+      createdAt: string;
+      updatedAt: string;
+      deletedAt: string | null;
+      farmCrops: FarmCropDetail[];
+    };
+  };
+}
+
+interface MyCropsResponse extends BaseResponse {
+  r: {
+    data: FarmCrop[];
   };
 }
 
@@ -279,7 +441,8 @@ interface AddToCartRequest {
   md: RequestMetadata;
   r: {
     items: Array<{
-      variantId: number;
+      variantId?: number;
+      comboId?: number;
       quantity: number;
     }>;
   };
@@ -464,7 +627,13 @@ interface OrderDetailItem {
 
 interface OrderStatusHistory {
   status: string;
-  updatedAt: string;
+  updatedAt: string | null;
+  completed: boolean;
+}
+
+interface OrderStatus {
+  current: string;
+  history: OrderStatusHistory[];
 }
 
 interface ShippingDetails {
@@ -477,14 +646,24 @@ interface ShippingDetails {
   phone: string;
 }
 
-interface PriceDetails {
-  total: number;
+interface PriceSummary {
+  subTotal: number;
+  totalSavedAmount: number;
+  vatPercent: number;
+  vatAmount: number;
+  platformFeePercent: number;
+  platformFee: number;
+  shippingFee: number;
+  totalBeforeDiscount: number;
+  finalPayable: number;
 }
 
 interface PaymentDetails {
   paidBy: string;
-  paymentDate: string;
+  paymentDate: string | null;
   totalAmount: number;
+  transactionId: string | null;
+  status: string | null;
 }
 
 interface OrderDetailResponse extends BaseResponse {
@@ -493,11 +672,24 @@ interface OrderDetailResponse extends BaseResponse {
       orderId: number;
       orderNumber: string;
       placedDate: string;
+      status: OrderStatus;
       items: OrderDetailItem[];
-      orderStatusHistory: OrderStatusHistory[];
+      totalQuantity: number;
+      appliedOrderOffers: any[];
       shippingDetails: ShippingDetails;
-      priceDetails: PriceDetails;
+      priceSummary: PriceSummary;
       paymentDetails: PaymentDetails;
+    };
+  };
+}
+
+interface CancelOrderResponse extends BaseResponse {
+  r: {
+    data: {
+      message: string;
+      orderId: number;
+      orderNumber: string;
+      status: string;
     };
   };
 }
@@ -586,6 +778,44 @@ interface ClearWishlistResponse extends BaseResponse {
   r: {
     data: {
       count: number;
+    };
+  };
+}
+
+// Banner related interfaces
+interface BannerFile {
+  id: number;
+  url: string;
+  uploadedAt: string;
+}
+
+interface Banner {
+  id: number;
+  header: string;
+  description: string;
+  targetAudience: string;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+  isDeleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+  status: string;
+  bannerFiles: BannerFile[];
+}
+
+interface BannerListResponse extends BaseResponse {
+  r: {
+    data: {
+      message: string;
+      pagination: {
+        total: number;
+        page: number;
+        limit: number;
+        totalPages: number;
+      };
+      data: Banner[];
     };
   };
 }
@@ -694,7 +924,7 @@ const baseQueryWithReauth: BaseQueryFn<
 export const authApi = createApi({
   reducerPath: 'authApi',
   baseQuery: baseQueryWithReauth,
-  tagTypes: ['Cart', 'Orders', 'Addresses'],
+  tagTypes: ['Cart', 'Orders', 'Addresses', 'Farms'],
   endpoints: (builder) => ({
     sendOtp: builder.mutation<SendOtpResponse, string>({
       query: (phone) => {
@@ -723,7 +953,18 @@ export const authApi = createApi({
     verifyOtp: builder.mutation<VerifyOtpResponse, { phone: string; otp: string }>({
       queryFn: async ({ phone, otp }, api, extraOptions, baseQuery) => {
         try {
-          const deviceId = await getDeviceId();
+          // Try to get deviceId from storage first (from guest login)
+          let deviceId = storage.getString('deviceId');
+          
+          // If not in storage, get it from device and store it
+          if (!deviceId) {
+            deviceId = await getDeviceId();
+            storage.set('deviceId', deviceId);
+            console.log('💾 Device ID fetched and stored:', deviceId);
+          } else {
+            console.log('📱 Using stored Device ID:', deviceId);
+          }
+          
           const selectedLanguage = storage.getString('APP_LANGUAGE') || 'en';
           
           const request = {
@@ -759,7 +1000,10 @@ export const authApi = createApi({
           console.log('✅ Verify OTP Response:', JSON.stringify(data, null, 2));
           if (data.r.data.access_token) {
             storage.set('accessToken', data.r.data.access_token);
+            // Clear guest user flag as user is now verified
+            storage.set('isGuestUser', "false");
             console.log('🔐 Access token stored successfully');
+            console.log('✅ Guest user converted to verified buyer');
           }
         } catch (error) {
           console.error('❌ Verify OTP Error:', error);
@@ -846,11 +1090,108 @@ export const authApi = createApi({
         }
       },
     }),
+    getFarmList: builder.query<FarmListResponse, { page?: number; limit?: number }>({
+      query: ({ page = 1, limit = 10 }) => {
+        const url = `/buyer/crop/farm-list?limit=${limit}&page=${page}`;
+        console.log('🔵 Get Farm List Request:', url);
+        return {
+          url,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      providesTags: ['Farms'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Farm List Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Farm List Error:', error);
+        }
+      },
+    }),
+    createFarm: builder.mutation<CreateFarmResponse, CreateFarmRequest['r']>({
+      query: (farmData) => {
+        const request: CreateFarmRequest = {
+          ...getBaseRequest(),
+          r: {
+            ...farmData,
+          },
+        };
+        console.log('🔵 Create Farm Request:', JSON.stringify(request, null, 2));
+        return {
+          url: '/buyer/crop/farm',
+          method: 'POST',
+          body: request,
+        };
+      },
+      invalidatesTags: ['Farms'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Create Farm Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Create Farm Error:', error);
+        }
+      },
+    }),
+    updateFarm: builder.mutation<CreateFarmResponse, { farmId: number; farmData: CreateFarmRequest['r'] }>({
+      query: ({ farmId, farmData }) => {
+        const request: CreateFarmRequest = {
+          ...getBaseRequest(),
+          r: {
+            ...farmData,
+          },
+        };
+        console.log('🔵 Update Farm Request:', JSON.stringify(request, null, 2));
+        return {
+          url: `/buyer/crop/farm/${farmId}`,
+          method: 'PUT',
+          body: request,
+        };
+      },
+      invalidatesTags: ['Farms'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Update Farm Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Update Farm Error:', error);
+        }
+      },
+    }),
+    getMyCrops: builder.query<MyCropsResponse, void>({
+      query: () => {
+        const url = '/buyer/crop/my-crops';
+        console.log('🔵 Get My Crops Request:', url);
+        return {
+          url,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get My Crops Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get My Crops Error:', error);
+        }
+      },
+    }),
     guestLogin: builder.mutation<GuestLoginResponse, void>({
       queryFn: async (_, api, extraOptions, baseQuery) => {
         try {
           const deviceId = await getDeviceId();
           const selectedLanguage = storage.getString('APP_LANGUAGE') || 'en';
+          
+          // Store deviceId in storage for later use (during OTP verification)
+          storage.set('deviceId', deviceId);
+          console.log('💾 Device ID stored in storage:', deviceId);
           
           const request: GuestLoginRequest = {
             ...getBaseRequest(),
@@ -1033,8 +1374,30 @@ export const authApi = createApi({
       },
     }),
 
+    getComboDetail: builder.query<ComboDetailResponse, { comboId: number }>({
+      query: ({ comboId }) => {
+        const url = `https://bedev-gramunnati.4mindia.com/buyer/product-management/combo/${comboId}`;
+        console.log('🔵 Get Combo Detail Request:', url);
+        return {
+          url,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Combo Detail Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Combo Detail Error:', error);
+        }
+      },
+    }),
+
     // Cart API endpoints
-    addToCart: builder.mutation<AddToCartResponse, Array<{ variantId: number; quantity: number }>>({
+    addToCart: builder.mutation<AddToCartResponse, Array<{ variantId?: number; comboId?: number; quantity: number }>>({
       query: (items) => {
         const request: AddToCartRequest = {
           ...getBaseRequest(),
@@ -1226,6 +1589,26 @@ export const authApi = createApi({
           console.error('❌ Get Order Detail Error:', error);
         }
       },
+      providesTags: ['Orders'],
+    }),
+
+    cancelOrder: builder.mutation<CancelOrderResponse, number>({
+      query: (orderId) => {
+        console.log('🔵 Cancel Order Request:', orderId);
+        return {
+          url: `/buyer/orders/${orderId}/cancel`,
+          method: 'PATCH',
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Cancel Order Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Cancel Order Error:', error);
+        }
+      },
+      invalidatesTags: ['Orders'],
     }),
 
     // Wishlist API endpoints
@@ -1357,6 +1740,29 @@ export const authApi = createApi({
         }
       },
     }),
+
+    // Banner API endpoint
+    getBanners: builder.query<BannerListResponse, { page?: number; limit?: number }>({
+      query: ({ page = 1, limit = 5 }) => {
+        const url = `/buyer/ad-banner-list?page=${page}&limit=${limit}`;
+        console.log('🔵 Get Banners Request:', url);
+        return {
+          url,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Banners Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Banners Error:', error);
+        }
+      },
+    }),
   }),
 });
 
@@ -1377,6 +1783,8 @@ export const {
   useLazyGetProductsQuery,
   useGetProductDetailQuery,
   useLazyGetProductDetailQuery,
+  useGetComboDetailQuery,
+  useLazyGetComboDetailQuery,
   useAddToCartMutation,
   useGetCartQuery,
   useLazyGetCartQuery,
@@ -1390,6 +1798,7 @@ export const {
   useLazyGetOrdersQuery,
   useGetOrderDetailQuery,
   useLazyGetOrderDetailQuery,
+  useCancelOrderMutation,
   useGetWishlistQuery,
   useLazyGetWishlistQuery,
   useAddToWishlistMutation,
@@ -1399,5 +1808,13 @@ export const {
   useLazyGetMeQuery,
   useGetComplaintsQuery,
   useLazyGetComplaintsQuery,
-  useCreateComplaintMutation
+  useCreateComplaintMutation,
+  useGetBannersQuery,
+  useLazyGetBannersQuery,
+  useGetFarmListQuery,
+  useLazyGetFarmListQuery,
+  useCreateFarmMutation,
+  useUpdateFarmMutation,
+  useGetMyCropsQuery,
+  useLazyGetMyCropsQuery
 } = authApi;

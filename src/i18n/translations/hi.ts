@@ -13,6 +13,8 @@ export default {
     ok: 'ठीक है',
     selectLanguage: 'कृपया एक भाषा चुनें',
     languageUpdated: 'भाषा सफलतापूर्वक अपडेट हो गई',
+    done: 'पूर्ण',
+    loading: 'लोड हो रहा है...',
   },
   auth: {
     welcome: 'स्वागत है',
@@ -278,6 +280,7 @@ export default {
     failedToAddToCart: 'कार्ट में आइटम जोड़ने में विफल',
     addToCart: 'कार्ट में जोड़ें',
     buyNow: 'अभी खरीदें',
+    comboItems: 'आइटम'
   },
   home: {
     welcomeBack: 'वापस स्वागत है',
@@ -364,4 +367,31 @@ export default {
     orderConfirmed: 'आपका ऑर्डर पुष्टि हो गया है!',
     arrivingBy: 'तक पहुंच रहा है',
   },
+  farmDetails:{
+    farmNameRequired:"फार्म का नाम आवश्यक है",
+    gatNumberRequired:"GAT नंबर आवश्यक है",
+    areaRequired:"क्षेत्र आवश्यक है",
+    cropsRequired:"फसलें आवश्यक हैं",
+    farmCreatedSuccessfully:"फार्म सफलतापूर्वक बनाया गया",
+    farmUpdatedSuccessfully:"फार्म सफलतापूर्वक अपडेट किया गया",
+    failedToCreateFarm:"फार्म बनाने में विफल",
+    failedToUpdateFarm:"फार्म अपडेट करने में विफल",
+    addFarmDetails: "फार्म विवरण जोड़ें",
+    editFarmDetails: "फार्म विवरण संपादित करें",
+    farmName: "फार्म का नाम",
+    enterFarmName:"फार्म का नाम दर्ज करें",
+    gatNumber: "GAT नंबर",
+    enterGatNumber: "GAT नंबर दर्ज करें",
+    area:"क्षेत्र",
+    enterArea: "क्षेत्र दर्ज करें",
+    addCrops: "फसलें जोड़ें",
+    selectCrops: "फसलें चुनें",
+    searchCrops:"फसलें खोजें",
+    noCropsFound: "कोई फसल नहीं मिली",
+    noFarms: "कोई फार्म नहीं मिला",
+    addNewFarm:"नया फार्म जोड़ें",
+    crops:"फसलें",
+    gatNumberLabel: "GAT नंबर",
+    loading: "लोड हो रहा है..."
+  }
 }; 

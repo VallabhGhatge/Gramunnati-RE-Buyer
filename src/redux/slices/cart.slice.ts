@@ -3,16 +3,22 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 export interface CartItem {
   id: number;
   userId: number;
-  variantId: number;
+  variantId?: number; // Optional - for regular products
+  comboId?: number; // Optional - for combo products
   quantity: number;
   createdAt: string;
   updatedAt: string;
   createdBy: string | null;
+  itemType?: 'product' | 'combo'; // Type to distinguish between product and combo
   // Additional fields for UI display
   productName?: string;
   variantName?: string;
   price?: number;
+  originalPrice?: number; // For combo original price
+  savedAmount?: number; // Amount saved in combo
+  discountPercentage?: number; // Discount percentage for combo
   imageUrl?: string;
+  comboItems?: any[]; // Combo items array
 }
 
 interface CartState {
@@ -87,7 +93,11 @@ const cartSlice = createSlice({
       state.handlingFee = action.payload.handlingFee;
     },
     addCartItem: (state, action: PayloadAction<CartItem>) => {
-      const existingItem = state.items.find(item => item.variantId === action.payload.variantId);
+      // Check for existing item based on itemType
+      const existingItem = action.payload.itemType === 'combo'
+        ? state.items.find(item => item.comboId === action.payload.comboId)
+        : state.items.find(item => item.variantId === action.payload.variantId);
+      
       if (existingItem) {
         existingItem.quantity += action.payload.quantity;
       } else {

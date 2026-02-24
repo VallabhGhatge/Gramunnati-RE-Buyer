@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, Image, TouchableOpacity, Keyboard, TouchableWithoutFeedback } from 'react-native'
+import { View, Text, StyleSheet, Image, TouchableOpacity, Keyboard, TouchableWithoutFeedback, KeyboardAvoidingView, Platform, ScrollView } from 'react-native'
 import React, { useState } from 'react'
 import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
@@ -53,71 +53,83 @@ const LoginScreen = () => {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View style={styles.content}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Logo1 height={100} width={60} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <TouchableOpacity onPress={() => navigation.navigate('SwipeableSplashScreen')} style={{ marginRight: 12, marginBottom:10}}>
-              <BackIcon />
-            </TouchableOpacity>
-            <Typography variant="displayMd" style={styles.title}>
-              {t('auth.startJourney')}{"\n"}
-              <Typography variant="displayMd" style={styles.bold}>
-                {t('auth.farmJourney')} <Typography style={styles.emoji}>🌱</Typography>
-              </Typography>
-            </Typography>
-            <Typography variant="textSm" style={styles.subtitle}>
-              {t('auth.signupSubtitle')}
-            </Typography>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+      >
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.content}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Logo1 height={100} width={60} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <TouchableOpacity onPress={() => navigation.navigate('SwipeableSplashScreen')} style={{ marginRight: 12, marginBottom: 10 }}>
+                  <BackIcon />
+                </TouchableOpacity>
+                <Typography variant="displayMd" style={styles.title}>
+                  {t('auth.startJourney')}{"\n"}
+                  <Typography variant="displayMd" style={styles.bold}>
+                    {t('auth.farmJourney')} <Typography style={styles.emoji}>🌱</Typography>
+                  </Typography>
+                </Typography>
+                <Typography variant="textSm" style={styles.subtitle}>
+                  {t('auth.signupSubtitle')}
+                </Typography>
 
-            <Typography variant="textSm" style={styles.label}>{t('auth.phoneNumber')}</Typography>
-            <Input
-              type='phonenumber'
-              value={phone}
-              onChangeText={handlePhoneChange}
-              onCountryChange={setSelectedCountry}
-              placeholder={t('auth.enterNumber')}
-              style={styles.input}
-              error={phoneError}
-            />
+                <Typography variant="textSm" style={styles.label}>{t('auth.phoneNumber')}</Typography>
+                <Input
+                  type='phonenumber'
+                  value={phone}
+                  onChangeText={handlePhoneChange}
+                  onCountryChange={setSelectedCountry}
+                  placeholder={t('auth.enterNumber')}
+                  style={styles.input}
+                  error={phoneError}
+                />
 
-            <View style={styles.checkboxRow}>
-              <Checkbox
-                checked={agreed}
-                onChange={setAgreed}
-                style={{ marginRight: 6 }}
-              />
-              <Typography variant="textXs" style={styles.agreeText}>
-                {t('auth.byLoggingIn')} <Text style={styles.link}>{t('common.termsAndConditions')}</Text> {t('common.or')} <Text style={styles.link}>{t('common.privacyPolicy')}</Text>
-              </Typography>
+                <View style={styles.checkboxRow}>
+                  <Checkbox
+                    checked={agreed}
+                    onChange={setAgreed}
+                    style={{ marginRight: 6 }}
+                  />
+                  <Typography variant="textXs" style={styles.agreeText}>
+                    {t('auth.byLoggingIn')} <Text style={styles.link}>{t('common.termsAndConditions')}</Text> {t('common.or')} <Text style={styles.link}>{t('common.privacyPolicy')}</Text>
+                  </Typography>
+                </View>
+
+                <Button
+                  title={t('auth.getOtp')}
+                  onPress={handleGetOtp}
+                  style={styles.button}
+                  disabled={!isPhoneValid || !agreed || isLoading}
+                  loading={isLoading}
+                />
+
+                {/* <View style={styles.dividerRow}>
+                  <View style={styles.divider} />
+                  <Text style={styles.orText}>{t('common.or')}</Text>
+                  <View style={styles.divider} />
+                </View>
+
+                <Button
+                  title={t('auth.signupWithGoogle')}
+                  onPress={() => {}}
+                  variant='outline'
+                  startIcon={<Image source={require('../../assets/icons/google.png')} style={{ width: 24, height: 24 }} />}
+                /> */}
+              </View>
             </View>
-
-            <Button
-              title={t('auth.getOtp')}
-              onPress={handleGetOtp}
-              style={styles.button}
-              disabled={!isPhoneValid || !agreed || isLoading}
-              loading={isLoading}
-            />
-
-            <View style={styles.dividerRow}>
-              <View style={styles.divider} />
-              <Text style={styles.orText}>{t('common.or')}</Text>
-              <View style={styles.divider} />
-            </View>
-
-            <Button
-              title={t('auth.signupWithGoogle')}
-              onPress={() => {/* handle Google sign in */ }}
-              variant='outline'
-              startIcon={<Image source={require('../../assets/icons/google.png')} style={{ width: 24, height: 24 }} />}
-            />
-          </View>
-        </View>
-      </TouchableWithoutFeedback>
+          </ScrollView>
+        </TouchableWithoutFeedback>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
@@ -131,6 +143,9 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 22,
     justifyContent: 'flex-start',
+  },
+  scrollContent: {
+    flexGrow: 1,
   },
   logo: {
     marginTop: 24,

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { View, StyleSheet, FlatList, Dimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { skipToken } from '@reduxjs/toolkit/query';
@@ -21,6 +21,7 @@ import {
 const { width: screenWidth } = Dimensions.get('window');
 
 const SwipeableSplashScreen = () => {
+  const insets = useSafeAreaInsets();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const flatListRef = useRef(null);
@@ -115,7 +116,7 @@ const SwipeableSplashScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.content}>
         {/* Pagination Indicators */}
         <View style={styles.pagination}>
@@ -169,7 +170,15 @@ const SwipeableSplashScreen = () => {
         />
 
         {/* Bottom Buttons */}
-        <View style={styles.bottomButtons}>
+        <View
+          style={[
+            styles.bottomButtons,
+            {
+              paddingBottom: 1 + insets.bottom,
+              bottom: insets.bottom > 0 ? 10 + insets.bottom : 20,
+            },
+          ]}
+        >
           <Button
             variant='secondary'
             title={t('splash.remindLater')}

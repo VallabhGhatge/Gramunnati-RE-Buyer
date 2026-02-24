@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Keyboard, TouchableWithoutFeedback } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, Keyboard, TouchableWithoutFeedback, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import Button from '../../components/ui/Button';
 import theme from '../../theme';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -126,61 +126,76 @@ const OtpScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View style={styles.content}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Logo1 height={100} width={60} />
-          </View>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginRight: 12, marginBottom:10}}>
-            <BackIcon />
-          </TouchableOpacity>
-          <Typography variant='displaySm' style={styles.title}>{t('otp.title')}</Typography>
-          <Typography variant='textSm' style={styles.subtitle}>
-            {t('otp.subtitle')} {phone} <Typography style={styles.edit} onPress={() => navigation.goBack()}>{t('otp.edit')}</Typography>
-          </Typography>
-          <View style={styles.otpRow}>
-            {otp.map((digit, idx) => (
-              <TextInput
-              style={[styles.otpInput, !!error && styles.otpInputError]}
-                key={idx}
-                ref={ref => { inputs.current[idx] = ref; }}
-                keyboardType="number-pad"
-                maxLength={1}
-                value={digit}
-                onChangeText={text => handleChange(text, idx)}
-                onKeyPress={e => handleKeyPress(e, idx)}
-                autoFocus={idx === 0}
-                selectTextOnFocus
-                textContentType="oneTimeCode"
-              />
-            ))}
-          </View>
-
-          {error && (
-            <View style={styles.errorContainer}>
-              <AlertCircleIcon color={theme.colors.error[500]} size={18}/>
-              <Typography variant="textSm" style={styles.errorText}>
-                {error}
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+      >
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.content}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Logo1 height={100} width={60} />
+              </View>
+              <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginRight: 12, marginBottom: 10 }}>
+                <BackIcon />
+              </TouchableOpacity>
+              <Typography variant='displaySm' style={styles.title}>{t('otp.title')}</Typography>
+              <Typography variant='textSm' style={styles.subtitle}>
+                {t('otp.subtitle')} {phone} <Typography style={styles.edit} onPress={() => navigation.goBack()}>{t('otp.edit')}</Typography>
               </Typography>
+              <View style={styles.otpRow}>
+                {otp.map((digit, idx) => (
+                  <TextInput
+                    style={[styles.otpInput, !!error && styles.otpInputError]}
+                    key={idx}
+                    ref={ref => { inputs.current[idx] = ref; }}
+                    keyboardType="number-pad"
+                    maxLength={1}
+                    value={digit}
+                    onChangeText={text => handleChange(text, idx)}
+                    onKeyPress={e => handleKeyPress(e, idx)}
+                    autoFocus={idx === 0}
+                    selectTextOnFocus
+                    textContentType="oneTimeCode"
+                  />
+                ))}
+              </View>
+
+              {error && (
+                <View style={styles.errorContainer}>
+                  <AlertCircleIcon color={theme.colors.error[500]} size={18} />
+                  <Typography variant="textSm" style={styles.errorText}>
+                    {error}
+                  </Typography>
+                </View>
+              )}
+              <Typography variant='textSm' style={styles.retryText}>
+                {t('otp.didntReceive')} <Typography onPress={handleRetry} variant='textSm' style={styles.retryLink} >{t('otp.retry')}</Typography> {t('otp.timerPrefix')} 00:{timer.toString().padStart(2, '0')}
+              </Typography>
+              <Button
+                title={t('otp.continue')}
+                onPress={handleContinue}
+                disabled={otp.join('').length !== 6}
+                loading={isLoading}
+              />
             </View>
-          )}
-          <Typography variant='textSm' style={styles.retryText}>
-            {t('otp.didntReceive')} <Typography onPress={handleRetry} variant='textSm' style={styles.retryLink} >{t('otp.retry')}</Typography> {t('otp.timerPrefix')} 00:{timer.toString().padStart(2, '0')}
-          </Typography>
-          <Button
-            title={t('otp.continue')}
-            onPress={handleContinue}
-            disabled={otp.join('').length !== 6}
-            loading={isLoading}
-          />
-        </View>
-      </TouchableWithoutFeedback>
+          </ScrollView>
+        </TouchableWithoutFeedback>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
+  scrollContent: {
+    flexGrow: 1,
+  },
   content: {
     flex: 1,
     padding: 22,

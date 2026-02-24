@@ -1,6 +1,6 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
-interface WishlistItem {
+export interface WishlistItem {
   id: number;
   userId: number;
   variantId: number;

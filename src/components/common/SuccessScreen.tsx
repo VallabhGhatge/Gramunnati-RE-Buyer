@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, Dimensions, ImageBackground, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
 import Typography from '../ui/Typography';
 import Button from '../ui/Button';
@@ -28,6 +29,7 @@ const SuccessScreen: React.FC = () => {
 
   const svgHeight = Platform.OS === 'android' ? height + 60 : height;
   const svgWidth = Platform.OS === 'android' ? width + 60 : width;
+  const insets = useSafeAreaInsets();
 
   return (
     <View style={styles.container}>
@@ -69,7 +71,7 @@ const SuccessScreen: React.FC = () => {
           <Typography variant="displaySm" style={styles.title}>{t(title)}</Typography>
           {subtitle && <Typography variant="textSm" style={styles.subtitle}>{t(subtitle)}</Typography>}
         </View>
-        <View style={styles.buttonContainer}>
+        <View style={[styles.buttonContainer, { paddingBottom: 32 + insets.bottom }]}>
           <Button 
             title={t(buttonText)} 
             onPress={() => {

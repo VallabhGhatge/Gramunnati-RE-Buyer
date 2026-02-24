@@ -46,7 +46,7 @@ const LanguageScreen = () => {
   // if (loading) return null;
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.content}>
         <Logo1 height={100} width={60} />
         <View style={{ flex: 1 }}>

@@ -6,7 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '../redux/store';
 import { useGetWishlistQuery, useRemoveFromWishlistMutation, useClearWishlistMutation } from '../redux/apis/auth.api';
-import { setWishlistItems, removeWishlistItem, clearWishlist } from '../redux/slices/wishlist.slice';
+import { setWishlistItems, removeWishlistItem, clearWishlist, type WishlistItem } from '../redux/slices/wishlist.slice';
 import Typography from '../components/ui/Typography';
 import theme from '../theme';
 import HeartIcon from '../assets/icons/HeartIcon';
@@ -16,48 +16,6 @@ import BackIcon from '../assets/icons/BackIcon';
 
 const { width } = Dimensions.get('window');
 const cardWidth = (width - 42) / 2; // 42 = padding (14 * 2) + gap (14)
-
-interface WishlistItem {
-  id: number;
-  userId: number;
-  variantId: number;
-  createdAt: string;
-  createdBy: string | null;
-  variant: {
-    id: number;
-    variantName: string;
-    description: string;
-    stock: number;
-    tags: string[];
-    productId: number;
-    createdAt: string;
-    updatedAt: string;
-    isActive: boolean;
-    status: string;
-    price: number;
-    product: {
-      id: number;
-      productName: string;
-      category: string;
-      status: string;
-      isActive: boolean;
-      sellerId: number;
-      createdAt: string;
-      updatedAt: string;
-      uploadedAt: string;
-      uploadedBy: string;
-      deactivationInfo: string | null;
-      rejectionInfo: string | null;
-      productMasterId: number;
-    };
-    variantFiles: Array<{
-      id: number;
-      url: string;
-      variantId: number;
-      uploadedAt: string;
-    }>;
-  };
-}
 
 const WishlistScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -70,8 +28,57 @@ const WishlistScreen: React.FC = () => {
   const [clearWishlistMutation] = useClearWishlistMutation();
 
   useEffect(() => {
-    if (wishlistData?.r?.data) {
-      dispatch(setWishlistItems(wishlistData.r.data));
+    const apiData: any = (wishlistData as any)?.r?.data;
+    if (apiData?.items) {
+      // Transform API response items to internal WishlistItem shape
+      const transformed: WishlistItem[] = apiData.items.map((item: any) => {
+        const variant = item.variant ?? {};
+        const product = item.product ?? {};
+
+        return {
+          id: item.id,
+          userId: 0,
+          variantId: variant.id,
+          createdAt: item.createdAt ?? '',
+          createdBy: null,
+          variant: {
+            id: variant.id,
+            variantName: variant.name,
+            description: variant.description ?? '',
+            stock: variant.stock ?? 0,
+            tags: [],
+            productId: product.id,
+            createdAt: item.createdAt ?? '',
+            updatedAt: item.createdAt ?? '',
+            isActive: Boolean(variant.isActive),
+            status: Boolean(variant.isActive) ? 'ACTIVE' : 'INACTIVE',
+            price: Number(variant.finalPrice ?? variant.originalPrice ?? 0),
+            product: {
+              id: product.id,
+              productName: product.name,
+              category: product.category ?? '',
+              status: 'ACTIVE',
+              isActive: true,
+              sellerId: 0,
+              createdAt: item.createdAt ?? '',
+              updatedAt: item.createdAt ?? '',
+              uploadedAt: '',
+              uploadedBy: '',
+              deactivationInfo: null,
+              rejectionInfo: null,
+              productMasterId: product.id,
+            },
+            variantFiles: (variant.files ?? []).map((file: any) => ({
+              id: file.id,
+              url: file.url,
+              variantId: variant.id,
+              uploadedAt: item.createdAt ?? '',
+            })),
+          },
+        };
+      });
+
+      dispatch(setWishlistItems(transformed));
     }
   }, [wishlistData, dispatch]);
 

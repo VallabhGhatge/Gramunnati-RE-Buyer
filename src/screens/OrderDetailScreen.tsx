@@ -384,30 +384,30 @@ const OrderDetailScreen = ({ route, navigation }: any) => {
                 ₹{order.priceSummary?.totalSavedAmount || '0'}
               </Typography>
             </View>
-            <View style={styles.priceRow}>
+            {/* <View style={styles.priceRow}>
               <Typography variant="textMd" style={styles.priceLabel}>
                 Vat Percent
               </Typography>
               <Typography variant="textMd" style={styles.priceValue}>
                 {order.priceSummary?.vatPercent || '-'}%
               </Typography>
-            </View>
-            <View style={styles.priceRow}>
+            </View> */}
+            {/* <View style={styles.priceRow}>
               <Typography variant="textMd" style={styles.priceLabel}>
                 Vat Amount
               </Typography>
               <Typography variant="textMd" style={styles.priceValue}>
                 ₹{order.priceSummary?.vatAmount || '-'}
               </Typography>
-            </View>
-            <View style={styles.priceRow}>
+            </View> */}
+            {/* <View style={styles.priceRow}>
               <Typography variant="textMd" style={styles.priceLabel}>
                 Platform-Fee Percent
               </Typography>
               <Typography variant="textMd" style={styles.priceValue}>
                 {order.priceSummary?.platformFeePercent || '-'}%
               </Typography>
-            </View>
+            </View> */}
             <View style={styles.priceRow}>
               <Typography variant="textMd" style={styles.priceLabel}>
                 Platform-Fee
@@ -418,7 +418,7 @@ const OrderDetailScreen = ({ route, navigation }: any) => {
             </View>
             <View style={styles.priceRow}>
               <Typography variant="textMd" style={styles.priceLabel}>
-                Shipping Fee
+                Handling Fee
               </Typography>
               <Typography variant="textMd" style={styles.priceValue}>
                 ₹{order.priceSummary?.shippingFee || '-'}
@@ -436,7 +436,7 @@ const OrderDetailScreen = ({ route, navigation }: any) => {
         </View>
 
         {/* Payment Details */}
-        <View style={styles.section}>
+        {/* <View style={styles.section}>
           <Typography variant="textSm" style={styles.sectionTitle}>
             Payment Details
           </Typography>
@@ -449,7 +449,7 @@ const OrderDetailScreen = ({ route, navigation }: any) => {
               ₹{order.priceSummary?.finalPayable || 0}
             </Typography>
           </View>
-        </View>
+        </View> */}
       </ScrollView>
     </SafeAreaView>
   );

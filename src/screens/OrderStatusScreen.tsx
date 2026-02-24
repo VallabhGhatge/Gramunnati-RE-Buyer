@@ -88,7 +88,14 @@ const OrderStatusScreen: React.FC = () => {
   };
 
   const handleTrackOrder = () => {
-    // Navigate to Orders tab and show the order details
+    // Reset Bag stack so success screen is not shown again when returning,
+    // then navigate to Orders tab to track the order
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: 'BagMain' }],
+      })
+    );
     navigation.getParent()?.navigate('Orders');
   };
 

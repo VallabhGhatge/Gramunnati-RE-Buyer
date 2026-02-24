@@ -29,13 +29,25 @@ const ProductListingsScreen = ({ route, navigation }: any) => {
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [allProducts, setAllProducts] = useState<any[]>([]);
   const processedDataRef = useRef<string>('');
+  const isFirstSearchEffect = useRef(true);
 
   // Debounce search query
   React.useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearchQuery(searchQuery);
-      setPage(1); // Reset to page 1 when search changes
-      setAllProducts([]); // Clear products when search changes
+
+      // On the very first run (initial render), don't clear products.
+      // Previously this cleared `allProducts` once the first data came in,
+      // which made the list appear empty until the user refreshed.
+      if (isFirstSearchEffect.current) {
+        isFirstSearchEffect.current = false;
+        return;
+      }
+
+      // When user actually changes the search, reset pagination and cached products
+      setPage(1);
+      setAllProducts([]);
+      processedDataRef.current = '';
     }, 500);
 
     return () => clearTimeout(timer);
@@ -45,6 +57,7 @@ const ProductListingsScreen = ({ route, navigation }: any) => {
   useEffect(() => {
     setPage(1);
     setAllProducts([]);
+    processedDataRef.current = '';
   }, [appliedFilters]);
 
   const { data: productsData, isLoading, refetch, isFetching } = useGetProductsQuery({

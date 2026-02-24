@@ -51,7 +51,8 @@ const ProductCard: React.FC<ProductCardProps> = ({
   showWishlistButton = true
 }) => {
   const dispatch = useDispatch();
-  const { items: wishlistItems } = useSelector((state: RootState) => state.wishlist);
+  const wishlistState = useSelector((state: RootState) => state.wishlist);
+  const wishlistItems = Array.isArray(wishlistState?.items) ? wishlistState.items : [];
   const [addToWishlist] = useAddToWishlistMutation();
   const [removeFromWishlist] = useRemoveFromWishlistMutation();
 

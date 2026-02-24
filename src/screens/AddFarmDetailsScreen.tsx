@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Modal, FlatList, TextInput } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useCreateFarmMutation, useUpdateFarmMutation, useGetMyCropsQuery } from '../redux/apis/auth.api';
+import { useCreateFarmMutation, useUpdateFarmMutation } from '../redux/apis/auth.api';
 import Typography from '../components/ui/Typography';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
@@ -12,6 +12,7 @@ import WalletIcon from '../assets/icons/WalletIcon';
 import { NavigationService } from '../utils/NavigationService';
 import { RouteProp, useRoute } from '@react-navigation/native';
 import { RootStackParamList } from '../types/home-stack-param.type';
+import { useGetMe } from '../hooks/useGetMe';
 
 interface Crop {
   id: number;
@@ -29,7 +30,7 @@ const AddFarmDetailsScreen = () => {
 
   const [createFarm, { isLoading: isCreating }] = useCreateFarmMutation();
   const [updateFarm, { isLoading: isUpdating }] = useUpdateFarmMutation();
-  const { data: myCropsData, isLoading: cropsLoading } = useGetMyCropsQuery();
+  const { userData, isLoading: cropsLoading } = useGetMe();
   
   const isLoading = isCreating || isUpdating;
 
@@ -55,7 +56,7 @@ const AddFarmDetailsScreen = () => {
     }
   }, [farm]);
 
-  const myCrops = myCropsData?.r?.data || [];
+  const myCrops = (userData?.cropDetails || []) as Crop[];
 
   const filteredCrops = myCrops.filter(crop =>
     crop.name.toLowerCase().includes(cropSearchText.toLowerCase())

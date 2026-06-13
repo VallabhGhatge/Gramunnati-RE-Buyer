@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Switch, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Switch, Image ,Alert} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { useGetMe } from '../hooks/useGetMe';
@@ -21,7 +21,7 @@ import WalletIcon from '../assets/icons/WalletIcon';
 import HeartIcon from '../assets/icons/HeartIcon';
 import { NavigationService } from '../utils/NavigationService';
 import CommonHeader from '../components/common/CommonHeader';
-
+import { Trash2 } from 'lucide-react-native';
 // Icons for profile sections
 const BasicDetailsIcon = () => <PersonCardIcon width={20} height={20} />;
 const DeliveryDetailsIcon = () => <LocationCardIcon width={20} height={20} />;
@@ -77,6 +77,21 @@ const ProfileScreen = () => {
     console.log('Navigate to Terms and Policies');
   };
 
+
+  const handleDeleteAccount = () => {
+  Alert.alert(
+    'Delete Account',
+    'Your request of account deletion is passed to admin',
+    [
+      {
+        text: 'OK',
+        onPress: () => {
+          logout(); // same logout functionality
+        },
+      },
+    ]
+  );
+};
   const ProfileSectionItem: React.FC<{
     icon: React.ComponentType<any>;
     title: string;
@@ -231,6 +246,15 @@ const ProfileScreen = () => {
           />
         </View>
 
+<ProfileSectionItem
+  icon={() => (
+    <Trash2 size={20} color={theme.colors.error[600]} />
+  )}
+  title={'Delete Account'}
+  onPress={handleDeleteAccount}
+  showArrow={false}
+  textColor={theme.colors.error[600]}
+/>
         {/* Log Out Section */}
         <View style={styles.logoutSection}>
           <ProfileSectionItem

@@ -57,7 +57,7 @@ const getBaseRequest = () => ({
 
 // Base query configuration
 const baseQuery = fetchBaseQuery({
-  baseUrl: 'https://bedev-gramunnati.4mindia.com',
+  baseUrl: 'https://api.gramunnati.com',
   prepareHeaders: (headers) => {
     const token = storage.getString('accessToken');
     if (token) {

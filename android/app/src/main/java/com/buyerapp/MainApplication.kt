@@ -1,4 +1,4 @@
-package com.gramunnati.buyer
+package com.gramunnati.buyerapp
 
 import android.app.Application
 import com.facebook.react.PackageList

@@ -889,9 +889,10 @@ const getBaseRequest = () => ({
 
 // Base query configuration
 const baseQuery = fetchBaseQuery({
-  baseUrl: 'https://bedev-gramunnati.4mindia.com',
+  baseUrl: 'https://api.gramunnati.com',
   prepareHeaders: (headers) => {
     const token = storage.getString('accessToken');
+      console.log("🔐 TOKEN:", token); 
     if (token) {
       headers.set('authorization', `Bearer ${token}`);
     }
@@ -1236,7 +1237,7 @@ export const authApi = createApi({
       query: (pincode) => {
         console.log('🔵 Check Pincode Serviceability Request:', pincode);
         return {
-          url: `https://bedev-gramunnati.4mindia.com/pincodes/${pincode}/check`,
+          url: `https://api.gramunnati.com/pincodes/${pincode}/check`,
           method: 'GET',
           headers: {
             'accept': '*/*',
@@ -1257,7 +1258,7 @@ export const authApi = createApi({
       query: (pincode) => {
         console.log('🔵 Get Pincode Details Request:', pincode);
         return {
-          url: `https://bedev-gramunnati.4mindia.com/pincodes/${pincode}/validate`,
+          url: `https://api.gramunnati.com/pincodes/${pincode}/validate`,
           method: 'GET',
           headers: {
             'accept': '*/*',
@@ -1354,7 +1355,7 @@ export const authApi = createApi({
 
     getProductDetail: builder.query<ProductDetailResponse, { productId: number; variantId: number }>({
       query: ({ productId, variantId }) => {
-        const url = `https://bedev-gramunnati.4mindia.com/buyer/product-management/${productId}/variant/${variantId}`;
+        const url = `https://api.gramunnati.com/buyer/product-management/${productId}/variant/${variantId}`;
         console.log('🔵 Get Product Detail Request:', url);
         return {
           url,
@@ -1376,7 +1377,7 @@ export const authApi = createApi({
 
     getComboDetail: builder.query<ComboDetailResponse, { comboId: number }>({
       query: ({ comboId }) => {
-        const url = `https://bedev-gramunnati.4mindia.com/buyer/product-management/combo/${comboId}`;
+        const url = `https://api.gramunnati.com/buyer/product-management/combo/${comboId}`;
         console.log('🔵 Get Combo Detail Request:', url);
         return {
           url,
@@ -1425,7 +1426,7 @@ export const authApi = createApi({
 
     getCart: builder.query<GetCartResponse, void>({
       query: () => ({
-        url: 'https://bedev-gramunnati.4mindia.com/buyer/my-bag/cart-summary',
+        url: 'https://api.gramunnati.com/buyer/my-bag/cart-summary',
         method: 'GET',
       }),
       async onQueryStarted(_, { queryFulfilled }) {
